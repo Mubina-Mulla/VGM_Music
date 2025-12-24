@@ -6,7 +6,8 @@ import ServicePage from './ServicePage';
 import AboutPage from './AboutPage';
 import DistributionPlatformPage from './DistributionPlatformPage';
 import ContactPage from './ContactPage';
-import heroVideo from '../../assets/Video.mp4';
+// Video file is served from public folder
+const heroVideo = '/Video.mp4';
 
 
 const IndexPage = () => {

@@ -15,8 +15,8 @@ dist/
 # Logs
 *.log
 
-# Videos and large media
-*.mp4
+# Videos and large media (except public folder)
+src/**/*.mp4
 *.mov
 *.avi
 *.mkv
