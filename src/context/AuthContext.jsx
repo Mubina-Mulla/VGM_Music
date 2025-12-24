@@ -1,0 +1,302 @@
+import { createContext, useContext, useState, useEffect } from 'react';
+
+// 🔥 Firebase Imports
+// 🔥 Firebase Imports
+import { signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { database, auth } from "../firebase"; // ✅ Import 'auth' from firebase.js
+import { ref, get, update, set } from "firebase/database";
+
+const AuthContext = createContext(null);
+
+export const useAuth = () => {
+    const context = useContext(AuthContext);
+    if (!context) {
+        throw new Error('useAuth must be used within AuthProvider');
+    }
+    return context;
+};
+
+export const AuthProvider = ({ children }) => {
+    const [user, setUser] = useState(null);
+    const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const [loading, setLoading] = useState(true);
+
+    // Load user from localStorage on mount
+    useEffect(() => {
+        console.log('🔄 AuthContext: Checking localStorage for user...');
+        const storedUser = localStorage.getItem('vgm_user');
+        if (storedUser) {
+            try {
+                const userData = JSON.parse(storedUser);
+                console.log('✅ AuthContext: User found in localStorage:', userData.email, userData.role);
+                setUser(userData);
+                setIsAuthenticated(true);
+            } catch (error) {
+                console.error('❌ AuthContext: Error parsing stored user:', error);
+                localStorage.removeItem('vgm_user');
+            }
+        } else {
+            console.log('⚠️ AuthContext: No user in localStorage');
+        }
+        setLoading(false);
+        console.log('✅ AuthContext: Loading complete');
+    }, []);
+
+    // ✅ UPDATED LOGIN FUNCTION
+    const login = async (email, password) => {
+        try {
+            console.log('🔐 [AuthContext] Login attempt with email:', email);
+
+            // 🔥 Firebase Authentication
+            const userCredential = await signInWithEmailAndPassword(auth, email, password);
+            const fbUser = userCredential.user;
+
+            console.log('✅ [AuthContext] Firebase Auth successful');
+            console.log('👤 [AuthContext] Firebase UID:', fbUser.uid);
+            console.log('📧 [AuthContext] Firebase Email:', fbUser.email);
+
+            // 🔍 Check Admin Role - using UID
+            console.log('🔍 [AuthContext] Checking admin database at: admin/' + fbUser.uid);
+            const adminRef = ref(database, "admin/" + fbUser.uid);
+            const adminSnap = await get(adminRef);
+            console.log('📊 [AuthContext] Admin snapshot exists?:', adminSnap.exists());
+
+            if (adminSnap.exists()) {
+                const adminData = adminSnap.val();
+                console.log('✅ [AuthContext] Admin data found:', adminData);
+
+                const finalUser = {
+                    ...adminData,
+                    uid: fbUser.uid,
+                    email: fbUser.email,
+                    role: "admin"
+                };
+
+                console.log('👑 [AuthContext] Logging in as ADMIN');
+                console.log('👤 [AuthContext] Final user object:', finalUser);
+
+                setUser(finalUser);
+                setIsAuthenticated(true);
+                localStorage.setItem("vgm_user", JSON.stringify(finalUser));
+
+                return { success: true, user: finalUser };
+            }
+
+            // 🔍 Check Artist Role - using email
+            const sanitizedEmail = fbUser.email.replace(/\./g, '_');
+            console.log('🔍 [AuthContext] Checking artist database at: artist/' + sanitizedEmail);
+            const artistRef = ref(database, "artist/" + sanitizedEmail);
+            const artistSnap = await get(artistRef);
+            console.log('📊 [AuthContext] Artist snapshot exists?:', artistSnap.exists());
+
+            if (artistSnap.exists()) {
+                const artistData = artistSnap.val();
+                console.log('✅ [AuthContext] Artist data found:', artistData);
+
+                // Normalize role to lowercase for comparison
+                const userRole = (artistData.role || 'artist').toLowerCase();
+                console.log('🎭 [AuthContext] Normalized role:', userRole);
+
+                // Check if profile is complete
+                const hasPersonalInfo = artistData.name && artistData.email && artistData.phone;
+                const hasKYCInfo = artistData.pan && artistData.aadhar;
+                const hasBankInfo = artistData.bankAccount && artistData.ifsc && artistData.bankName && artistData.accountHolderName;
+                const isProfileComplete = (hasPersonalInfo && hasKYCInfo && hasBankInfo) || artistData.profileCompleted === true;
+
+                const finalUser = {
+                    ...artistData,
+                    uid: fbUser.uid,
+                    email: fbUser.email,
+                    role: userRole === 'admin' ? 'admin' : 'artist', // normalize to lowercase
+                    profileCompleted: isProfileComplete
+                };
+
+                console.log('🎨 [AuthContext] Logging in as ARTIST');
+                console.log('👤 [AuthContext] Final user object:', finalUser);
+                console.log('✅ [AuthContext] Profile completed?:', finalUser.profileCompleted);
+
+                setUser(finalUser);
+                setIsAuthenticated(true);
+                localStorage.setItem("vgm_user", JSON.stringify(finalUser));
+
+                return { success: true, user: finalUser };
+            }
+
+            // If artist data doesn't exist, create minimal profile
+            console.log('⚠️ [AuthContext] No artist data found, creating minimal profile');
+            const minimalUser = {
+                uid: fbUser.uid,
+                email: fbUser.email,
+                role: 'artist',
+                profileCompleted: false,
+                name: '',
+                phone: '',
+                pan: '',
+                aadhar: '',
+                bankAccount: '',
+                ifsc: '',
+                bankName: '',
+                accountHolderName: ''
+            };
+
+            // Save minimal profile to database
+            const newArtistRef = ref(database, "artist/" + sanitizedEmail);
+            await set(newArtistRef, {
+                ...minimalUser,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            });
+
+            setUser(minimalUser);
+            setIsAuthenticated(true);
+            localStorage.setItem("vgm_user", JSON.stringify(minimalUser));
+
+            console.log('✅ [AuthContext] Created minimal artist profile');
+            return { success: true, user: minimalUser };
+
+            // 🔍 Check Normal User Role (fallback for old users)
+            console.log('🔍 [AuthContext] Checking users database at: users/' + fbUser.uid);
+            const userRef = ref(database, "users/" + fbUser.uid);
+            const userSnap = await get(userRef);
+            console.log('📊 [AuthContext] Users snapshot exists?:', userSnap.exists());
+
+            if (userSnap.exists()) {
+                const userData = userSnap.val();
+                console.log('✅ [AuthContext] User data found (fallback):', userData);
+
+                // Normalize role to lowercase
+                const userRole = (userData.role || 'artist').toLowerCase();
+
+                const finalUser = {
+                    ...userData,
+                    uid: fbUser.uid,
+                    email: fbUser.email,
+                    role: userRole === 'admin' ? 'admin' : 'artist',
+                    profileCompleted: userData.profileCompleted !== undefined ? userData.profileCompleted : false
+                };
+
+                console.log('👤 [AuthContext] Logging in as USER (fallback)');
+                console.log('👤 [AuthContext] Final user object:', finalUser);
+
+                setUser(finalUser);
+                setIsAuthenticated(true);
+                localStorage.setItem("vgm_user", JSON.stringify(finalUser));
+
+                return { success: true, user: finalUser };
+            }
+
+            // No role found in database
+            console.error('❌ [AuthContext] No role found in database');
+            console.error('📍 [AuthContext] Checked paths:');
+            console.error('   - admin/' + fbUser.uid);
+            console.error('   - artist/' + fbUser.email.replace(/\./g, '_'));
+            console.error('   - users/' + fbUser.uid);
+
+            await signOut(auth); // Logout user
+            return {
+                success: false,
+                message: "Your account is not registered in our system. Please contact admin for access."
+            };
+
+
+        } catch (error) {
+            console.error("Login Error:", error);
+
+            let errorMessage = error.message;
+            if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
+                errorMessage = "Invalid email or password. Please check your credentials.";
+            } else if (error.code === 'auth/invalid-email') {
+                errorMessage = "Invalid email format.";
+            } else if (error.code === 'auth/too-many-requests') {
+                errorMessage = "Too many failed attempts. Please try again later.";
+            }
+
+            return { success: false, message: errorMessage };
+        }
+    };
+
+    // ❗ Registration is unchanged (you asked not to touch it)
+    const register = (userData) => {
+        const newUser = {
+            id: Date.now(),
+            ...userData,
+            role: 'artist',
+            verified: false,
+            status: 'pending',
+            registeredDate: new Date().toISOString().split('T')[0]
+        };
+
+        const pendingUsers = JSON.parse(localStorage.getItem('vgm_pending_users') || '[]');
+        pendingUsers.push(newUser);
+        localStorage.setItem('vgm_pending_users', JSON.stringify(pendingUsers));
+
+        const { password, ...userWithoutPassword } = newUser;
+        setUser(userWithoutPassword);
+        setIsAuthenticated(true);
+        localStorage.setItem('vgm_user', JSON.stringify(userWithoutPassword));
+
+        return { success: true, user: userWithoutPassword };
+    };
+
+    const logout = async () => {
+        try {
+            await signOut(auth);
+            setUser(null);
+            setIsAuthenticated(false);
+            localStorage.removeItem('vgm_user');
+        } catch (error) {
+            console.error("Logout Error:", error);
+        }
+    };
+
+    const updateProfile = async (updates) => {
+        const updatedUser = { ...user, ...updates };
+        setUser(updatedUser);
+        localStorage.setItem('vgm_user', JSON.stringify(updatedUser));
+
+        // Update in Firebase
+        try {
+            if (user?.uid) {
+                const role = user.role || 'artist';
+
+                let userPath;
+                if (role === 'admin') {
+                    // Admin: stored at admin/{uid}
+                    userPath = `admin/${user.uid}`;
+                } else if (role === 'artist') {
+                    // Artist: stored at artist/{sanitizedEmail}
+                    const sanitizedEmail = user.email.replace(/\./g, '_');
+                    userPath = `artist/${sanitizedEmail}`;
+                } else {
+                    // Fallback for old users
+                    userPath = `users/${user.uid}`;
+                }
+
+                const userRef = ref(database, userPath);
+                await update(userRef, {
+                    ...updates,
+                    updatedAt: new Date().toISOString()
+                });
+                console.log(`✅ Profile updated in Firebase at ${userPath}`);
+            }
+        } catch (error) {
+            console.error("❌ Error updating profile in Firebase:", error);
+        }
+
+        if (updatedUser.email) {
+            localStorage.setItem(`vgm_profile_${updatedUser.email}`, JSON.stringify(updates));
+        }
+    };
+
+    const value = {
+        user,
+        isAuthenticated,
+        loading,
+        login,
+        register,
+        logout,
+        updateProfile
+    };
+
+    return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+};

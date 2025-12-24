@@ -1,0 +1,488 @@
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { useState } from 'react';
+import logo from '../landingpages/assets/loksetu-music-logo.png';
+import {
+  Music,
+  LayoutDashboard,
+  Upload,
+  Disc,
+  DollarSign,
+  AlertCircle,
+  User,
+  LogOut,
+  Users,
+  FileCheck,
+  Shield,
+  TrendingUp,
+  Trash2,
+  Menu,
+  X,
+  Youtube,
+  Database
+} from 'lucide-react';
+
+const Sidebar = ({ role = 'artist' }) => {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const handleLogout = async () => {
+    if (window.confirm('Are you sure you want to logout?')) {
+      await logout();
+      navigate('/login');
+      setIsMobileMenuOpen(false);
+    }
+  };
+
+  const closeMobileMenu = () => {
+    setIsMobileMenuOpen(false);
+  };
+
+  const handleLinkClick = () => {
+    closeMobileMenu();
+  };
+
+  const artistLinks = [
+    { to: '/artist/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+    { to: '/artist/upload', icon: Upload, label: 'Upload Song' },
+    { to: '/artist/songs', icon: Disc, label: 'My Songs' },
+    { to: '/artist/earnings', icon: DollarSign, label: 'Earnings' },
+    { to: '/artist/claims', icon: AlertCircle, label: 'Claims' },
+    { to: '/artist/cms', icon: Youtube, label: 'CMS' },
+  ];
+
+  const adminLinks = [
+    { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+    { to: '/admin/songs', icon: FileCheck, label: 'Song Approvals' },
+    { to: '/admin/payments', icon: DollarSign, label: 'Payment' },
+    { to: '/admin/claims', icon: AlertCircle, label: 'Claims Management' },
+    { to: '/admin/cms', icon: Youtube, label: 'CMS Management' },
+    { to: '/admin/content', icon: Trash2, label: 'Content Management' },
+    { to: '/admin/master-data', icon: Database, label: 'Upload Song Form' },
+  ];
+
+  const links = role === 'artist' ? artistLinks : adminLinks;
+
+  return (
+    <>
+      {/* Mobile Hamburger Button */}
+      <button className="mobile-menu-toggle" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
+        {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+      </button>
+
+      {/* Mobile Overlay */}
+      {isMobileMenuOpen && <div className="mobile-overlay" onClick={closeMobileMenu}></div>}
+
+      <aside className={`sidebar ${isMobileMenuOpen ? 'open' : ''}`}>
+        <div className="sidebar-header">
+          <div className="sidebar-logo">
+            <img src={logo} alt="Loksetu Music" className="logo-image" />
+          </div>
+          <button className="mobile-close" onClick={closeMobileMenu}>
+            <X size={24} />
+          </button>
+        </div>
+
+        {/* Desktop List Navigation */}
+        <nav className="sidebar-nav desktop-nav">
+          {links.map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              className="sidebar-link"
+              onClick={handleLinkClick}
+            >
+              <link.icon size={20} />
+              <span>{link.label}</span>
+            </Link>
+          ))}
+        </nav>
+
+        {/* Mobile Card Navigation */}
+        <nav className="sidebar-nav mobile-nav">
+          <div className="nav-cards">
+            {links.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                className="nav-card"
+                onClick={handleLinkClick}
+              >
+                <div className="nav-card-icon">
+                  <link.icon size={24} />
+                </div>
+                <div className="nav-card-content">
+                  <h3 className="nav-card-title">{link.label}</h3>
+                  <p className="nav-card-desc">Access {link.label.toLowerCase()}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </nav>
+
+        <div className="sidebar-footer">
+          <div className="sidebar-user">
+            <div className="sidebar-user-avatar">
+              {user?.profilePhoto ? (
+                <img src={user.profilePhoto} alt={user.name} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'var(--radius-full)' }} />
+              ) : (
+                user?.name?.charAt(0) || 'U'
+              )}
+            </div>
+            <div className="sidebar-user-info">
+              <div className="sidebar-user-name">{user?.name}</div>
+              <div className="sidebar-user-role">{user?.role}</div>
+            </div>
+          </div>
+          {role === 'artist' && (
+            <Link to="/artist/profile" className="btn btn-outline btn-sm" style={{ width: '100%' }} onClick={handleLinkClick}>
+              <User size={18} />
+              Profile
+            </Link>
+          )}
+          <button onClick={handleLogout} className="btn btn-ghost btn-sm" style={{ width: '100%' }}>
+            <LogOut size={18} />
+            Logout
+          </button>
+        </div>
+
+        <style>{`
+        .mobile-menu-toggle {
+          display: none;
+          position: fixed;
+          top: 1rem;
+          left: 1rem;
+          z-index: 1001;
+          background: rgba(30, 30, 45, 0.95);
+          backdrop-filter: blur(10px);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          border-radius: var(--radius-md);
+          padding: 0.75rem;
+          color: white;
+          cursor: pointer;
+          transition: all var(--transition-base);
+        }
+
+        .mobile-menu-toggle:hover {
+          background: rgba(40, 40, 60, 0.95);
+          border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .mobile-overlay {
+          display: none;
+        }
+
+        .mobile-close {
+          display: none;
+        }
+
+        .sidebar {
+          position: fixed;
+          left: 0;
+          top: 0;
+          height: 100vh;
+          width: 280px;
+          background: var(--color-bg-secondary);
+          border-right: 1px solid rgba(255, 255, 255, 0.1);
+          display: flex;
+          flex-direction: column;
+          z-index: 100;
+        }
+
+        .sidebar-header {
+          padding: var(--space-md);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+
+        .sidebar-logo {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: var(--space-md);
+          width: 100%;
+        }
+
+        .logo-image {
+          width: 100%;
+          max-width: 350px;
+          max-height: 75px;
+          height: auto;
+          object-fit: contain;
+        }
+
+        .sidebar-nav {
+          flex: 1;
+          padding: var(--space-lg);
+          display: flex;
+          flex-direction: column;
+          gap: var(--space-sm);
+          overflow-y: auto;
+        }
+
+        /* Desktop List Style */
+        .desktop-nav {
+          display: flex;
+        }
+
+        .mobile-nav {
+          display: none;
+        }
+
+        .sidebar-link {
+          display: flex;
+          align-items: center;
+          gap: var(--space-md);
+          padding: 0.875rem 1rem;
+          color: var(--color-text-secondary);
+          text-decoration: none;
+          border-radius: var(--radius-md);
+          font-weight: 500;
+          transition: all var(--transition-base);
+          position: relative;
+        }
+
+        .sidebar-link::before {
+          content: '';
+          position: absolute;
+          left: 0;
+          top: 50%;
+          transform: translateY(-50%);
+          width: 3px;
+          height: 0;
+          background: var(--gradient-primary);
+          border-radius: 0 3px 3px 0;
+          transition: height var(--transition-base);
+        }
+
+        .sidebar-link:hover,
+        .sidebar-link.active {
+          color: var(--color-text-primary);
+          background: rgba(255, 255, 255, 0.05);
+        }
+
+        .sidebar-link:hover::before,
+        .sidebar-link.active::before {
+          height: 70%;
+        }
+
+        .sidebar-footer {
+          padding: var(--space-lg);
+          border-top: 1px solid rgba(255, 255, 255, 0.1);
+          display: flex;
+          flex-direction: column;
+          gap: var(--space-md);
+        }
+
+        .sidebar-user {
+          display: flex;
+          align-items: center;
+          gap: var(--space-md);
+        }
+
+        .sidebar-user-avatar {
+          width: 48px;
+          height: 48px;
+          border-radius: var(--radius-full);
+          background: var(--gradient-primary);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-weight: 700;
+          font-size: 1.25rem;
+          flex-shrink: 0;
+        }
+
+        .sidebar-user-info {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .sidebar-user-name {
+          font-weight: 600;
+          color: var(--color-text-primary);
+          margin-bottom: 2px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .sidebar-user-role {
+          font-size: 0.75rem;
+          color: var(--color-text-tertiary);
+          text-transform: capitalize;
+        }
+
+        /* Mobile Card Styles */
+        .nav-cards {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: var(--space-md);
+        }
+
+        .nav-card {
+          display: flex;
+          align-items: center;
+          gap: var(--space-lg);
+          padding: var(--space-lg);
+          background: rgba(255, 255, 255, 0.03);
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          border-radius: var(--radius-lg);
+          text-decoration: none;
+          transition: all var(--transition-base);
+        }
+
+        .nav-card:hover {
+          background: rgba(255, 255, 255, 0.06);
+          border-color: rgba(182, 66, 239, 0.5);
+          transform: translateX(4px);
+        }
+
+        .nav-card-icon {
+          width: 48px;
+          height: 48px;
+          border-radius: var(--radius-md);
+          background: linear-gradient(135deg, rgb(182, 66, 239) 0%, rgb(147, 51, 234) 100%);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: white;
+          flex-shrink: 0;
+        }
+
+        .nav-card-content {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .nav-card-title {
+          font-size: 1rem;
+          font-weight: 600;
+          color: var(--color-text-primary);
+          margin-bottom: 0.25rem;
+        }
+
+        .nav-card-desc {
+          font-size: 0.875rem;
+          color: var(--color-text-secondary);
+          margin: 0;
+        }
+
+        /* Mobile Responsive Styles */
+        @media (max-width: 768px) {
+          .mobile-menu-toggle {
+            display: block;
+          }
+
+          .mobile-overlay {
+            display: block;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 999;
+          }
+
+          .mobile-close {
+            display: block;
+            background: transparent;
+            border: none;
+            color: var(--color-text-secondary);
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: var(--radius-md);
+            transition: all var(--transition-base);
+          }
+
+          .mobile-close:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--color-text-primary);
+          }
+
+          .sidebar {
+            width: 90%;
+            max-width: 360px;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+          }
+
+          .sidebar.open {
+            transform: translateX(0);
+          }
+
+          /* Hide desktop list, show mobile cards */
+          .desktop-nav {
+            display: none;
+          }
+
+          .mobile-nav {
+            display: flex;
+          }
+
+          .sidebar-header {
+            padding: var(--space-lg);
+          }
+
+          .sidebar-logo {
+            justify-content: flex-start;
+          }
+
+          .logo-image {
+            height: 40px;
+          }
+
+          .sidebar-nav {
+            padding: var(--space-md);
+          }
+
+          .sidebar-footer {
+            padding: var(--space-md);
+          }
+
+          .sidebar-user-avatar {
+            width: 40px;
+            height: 40px;
+            font-size: 1.125rem;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .sidebar {
+            width: 100%;
+            max-width: 100%;
+          }
+
+          .nav-card {
+            padding: var(--space-md);
+            gap: var(--space-md);
+          }
+
+          .nav-card-icon {
+            width: 40px;
+            height: 40px;
+          }
+
+          .nav-card-icon svg {
+            width: 20px;
+            height: 20px;
+          }
+
+          .nav-card-title {
+            font-size: 0.9375rem;
+          }
+
+          .nav-card-desc {
+            font-size: 0.8125rem;
+          }
+        }
+      `}</style>
+      </aside>
+    </>
+  );
+};
+
+export default Sidebar;

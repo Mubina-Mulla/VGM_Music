@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fix Artist Login</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        p { color: #666; margin-bottom: 30px; line-height: 1.6; }
+        button {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+        }
+        .btn-check {
+            background: #17a2b8;
+            color: white;
+        }
+        .btn-fix {
+            background: #28a745;
+            color: white;
+        }
+        .btn-check:hover { background: #138496; transform: translateY(-2px); }
+        .btn-fix:hover { background: #218838; transform: translateY(-2px); }
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        .success { background: #d4edda; color: #155724; border-left: 4px solid #28a745; }
+        .error { background: #f8d7da; color: #721c24; border-left: 4px solid #dc3545; }
+        .info { background: #d1ecf1; color: #0c5460; border-left: 4px solid #17a2b8; }
+        table { width: 100%; margin: 15px 0; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #dee2e6; }
+        th { background: #f8f9fa; font-weight: 600; }
+        .highlight { background: #fff3cd; font-weight: 700; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🔧 Fix Artist Login</h1>
+        <p>This tool will fix the Firebase authentication for your artist accounts so they can login with the password assigned by admin.</p>
+        
+        <button class="btn-check" onclick="step1()">Step 1: Check What's in Database</button>
+        <button class="btn-fix" onclick="step2()">Step 2: Fix Firebase Auth</button>
+        
+        <div id="result"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getDatabase, ref, get, set, remove } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, deleteUser, signOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAwIA8VVkaL8ETaysHDpwyEBRwgaOSeYuM",
+            authDomain: "vgmmusicproject2.firebaseapp.com",
+            databaseURL: "https://vgmmusicproject2-default-rtdb.firebaseio.com",
+            projectId: "vgmmusicproject2",
+            storageBucket: "vgmmusicproject2.firebasestorage.app",
+            messagingSenderId: "360524745182",
+            appId: "1:360524745182:web:10007fa173b281b2fd354f",
+            measurementId: "G-43ZVQJSPM8"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const auth = getAuth(app);
+        
+        let artists = [];
+
+        window.step1 = async function() {
+            const result = document.getElementById('result');
+            result.innerHTML = '<div class="result info">🔍 Checking database...</div>';
+            
+            try {
+                const artistsRef = ref(db, 'artist');
+                const snapshot = await get(artistsRef);
+                
+                if (snapshot.exists()) {
+                    const data = snapshot.val();
+                    artists = Object.keys(data).map(uid => ({ uid, ...data[uid] }));
+                    
+                    let html = '<div class="result success"><strong>✅ Found ' + artists.length + ' artist(s):</strong><br><br><table><tr><th>Email</th><th>Password</th></tr>';
+                    
+                    artists.forEach(artist => {
+                        html += '<tr><td>' + artist.email + '</td><td class="highlight">' + artist.password + '</td></tr>';
+                    });
+                    
+                    html += '</table><br><strong>👉 Click "Step 2" to fix Firebase Auth with these passwords</strong></div>';
+                    result.innerHTML = html;
+                } else {
+                    result.innerHTML = '<div class="result error">❌ No artists found in database!</div>';
+                }
+            } catch (error) {
+                result.innerHTML = '<div class="result error">❌ Error: ' + error.message + '</div>';
+            }
+        };
+
+        window.step2 = async function() {
+            if (artists.length === 0) {
+                alert('Please run Step 1 first!');
+                return;
+            }
+
+            const result = document.getElementById('result');
+            result.innerHTML = '<div class="result info">🔧 Fixing Firebase Auth accounts...</div>';
+            
+            try {
+                for (const artist of artists) {
+                    result.innerHTML = '<div class="result info">Processing: ' + artist.email + '...</div>';
+                    
+                    // Try to delete old auth account
+                    try {
+                        await signInWithEmailAndPassword(auth, artist.email, artist.password);
+                        await deleteUser(auth.currentUser);
+                        result.innerHTML = '<div class="result info">🗑️ Deleted old auth for ' + artist.email + '</div>';
+                    } catch (e) {
+                        // No existing auth, that's fine
+                    }
+                    
+                    await signOut(auth);
+                    
+                    // Create fresh Firebase Auth account with database password
+                    const userCredential = await createUserWithEmailAndPassword(auth, artist.email, artist.password);
+                    const newUid = userCredential.user.uid;
+                    
+                    // If UID changed, update database
+                    if (newUid !== artist.uid) {
+                        const oldRef = ref(db, 'artist/' + artist.uid);
+                        const newRef = ref(db, 'artist/' + newUid);
+                        const oldData = (await get(oldRef)).val();
+                        await set(newRef, oldData);
+                        await remove(oldRef);
+                    }
+                    
+                    await signOut(auth);
+                }
+                
+                let html = '<div class="result success"><strong>✅ ALL DONE!</strong><br><br>';
+                html += 'Artist accounts fixed:<br><br><table><tr><th>Email</th><th>Password</th></tr>';
+                
+                artists.forEach(artist => {
+                    html += '<tr><td>' + artist.email + '</td><td class="highlight">' + artist.password + '</td></tr>';
+                });
+                
+                html += '</table><br><strong>🎉 Now go to <a href="http://localhost:3002/login" target="_blank">http://localhost:3002/login</a> and use these credentials!</strong></div>';
+                result.innerHTML = html;
+                
+            } catch (error) {
+                result.innerHTML = '<div class="result error">❌ Error: ' + error.message + '<br><br>Common issues:<br>- Email already exists: Account was already fixed<br>- Password too short: Must be 6+ characters</div>';
+            }
+        };
+    </script>
+</body>
+</html>
