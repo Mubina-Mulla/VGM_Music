@@ -56,6 +56,8 @@ const MySongs = () => {
       approved: { class: 'badge-success', icon: CheckCircle, text: 'Approved' },
       pending: { class: 'badge-warning', icon: Clock, text: 'Pending' },
       rejected: { class: 'badge-danger', icon: XCircle, text: 'Rejected' },
+      takedown: { class: 'badge-takedown', icon: XCircle, text: 'Take Down' },
+      flagged: { class: 'badge-takedown', icon: XCircle, text: 'Flagged' },
       draft: { class: 'badge-secondary', icon: Edit, text: 'Draft' }
     };
     const badge = badges[status] || { class: 'badge-secondary', icon: Clock, text: status || 'Unknown' };
@@ -74,7 +76,15 @@ const MySongs = () => {
 
     const matchesSearch = song.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       song.label?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesFilter = filterStatus === 'all' || song.status === filterStatus;
+
+    // Treat 'takedown' and 'flagged' as the same
+    let matchesFilter;
+    if (filterStatus === 'takedown') {
+      matchesFilter = song.status === 'takedown' || song.status === 'flagged';
+    } else {
+      matchesFilter = filterStatus === 'all' || song.status === filterStatus;
+    }
+
     return matchesSearch && matchesFilter;
   });
 
@@ -90,7 +100,7 @@ const MySongs = () => {
       genre: song.genre || '',
       subGenre: song.subGenre || '',
       upcEan: song.upcEan || song.upc || '',
-      
+
       // Artists
       primaryArtist: song.primaryArtist || '',
       featuring: song.featuring || '',
@@ -98,37 +108,37 @@ const MySongs = () => {
       composer: song.composer || '',
       arranger: song.arranger || '',
       producer: song.producer || '',
-      
+
       // Copyright
       pLine: song.pLine || '',
       cLine: song.cLine || '',
       productionYear: song.productionYear || song.copyrightYear || '',
-      
+
       // Release Info
       releaseDate: song.releaseDate || '',
       previewStart: song.previewStart || '00:00:00',
-      
+
       // Language & Content
       trackLanguage: song.trackLanguage || song.language || 'English',
       lyricsLanguage: song.lyricsLanguage || 'No Language',
       instrumental: song.instrumental || 'NO',
       parentalAdvisory: song.parentalAdvisory || 'NO',
-      
+
       // Codes
       isrc: song.isrc || '',
       catalogNumber: song.catalogNumber || ''
     });
-    
+
     // Set preview for existing cover image
     if (song.coverImage) {
       setImagePreview(song.coverImage);
     }
-    
+
     // Set existing audio file name
     if (song.audioUrl || song.audioFileName) {
       setAudioFileName(song.audioFileName || song.title + '.mp3');
     }
-    
+
     // Reset file states
     setNewAudioFile(null);
     setNewCoverImage(null);
@@ -189,7 +199,7 @@ const MySongs = () => {
     try {
       setSubmitting(true);
       const songRef = ref(database, `songs/${editingSong.id}`);
-      
+
       let updatedData = {
         ...editFormData,
         status: 'pending',
@@ -213,7 +223,7 @@ const MySongs = () => {
         const coverUrl = await getDownloadURL(imageStorageRef);
         updatedData.coverImage = coverUrl;
       }
-      
+
       await update(songRef, updatedData);
 
       alert('Song resubmitted successfully! It will appear in your Pending list.');
@@ -280,6 +290,12 @@ const MySongs = () => {
               {songs.filter(s => s.status === 'rejected').length}
             </div>
           </div>
+          <div className="stat-card-mini" onClick={() => setFilterStatus('takedown')} style={{ cursor: 'pointer' }}>
+            <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>Take Down</div>
+            <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#8b5cf6' }}>
+              {songs.filter(s => s.status === 'takedown' || s.status === 'flagged').length}
+            </div>
+          </div>
         </div>
 
         {/* Filters */}
@@ -342,7 +358,7 @@ const MySongs = () => {
                           <Eye size={18} />
                         </button>
                         {song.status === 'rejected' && (
-                          <button 
+                          <button
                             className="action-btn edit"
                             title="Edit & Resubmit"
                             onClick={() => handleEditClick(song)}
@@ -350,9 +366,6 @@ const MySongs = () => {
                             <Edit size={18} />
                           </button>
                         )}
-                        <button className="action-btn danger" title="Delete">
-                          <Trash2 size={18} />
-                        </button>
                       </div>
                     </td>
                   </tr>
@@ -381,7 +394,7 @@ const MySongs = () => {
                       <strong>Rejection Reason</strong>
                     </div>
                     <p>{selectedSong.rejectionReason}</p>
-                    <button 
+                    <button
                       className="btn-resubmit"
                       onClick={() => {
                         setSelectedSong(null);
@@ -482,7 +495,7 @@ const MySongs = () => {
                     <Upload size={18} />
                     <h3>Media Files</h3>
                   </div>
-                  
+
                   <div className="file-upload-grid">
                     {/* Cover Image */}
                     <div className="form-group">
@@ -1240,6 +1253,11 @@ const MySongs = () => {
         .badge-danger {
           background: rgba(239, 68, 68, 0.2);
           color: #f87171;
+        }
+
+        .badge-takedown {
+          background: rgba(139, 92, 246, 0.2);
+          color: #a78bfa;
         }
 
         .badge-secondary {

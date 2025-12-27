@@ -103,6 +103,282 @@ const IndexPage = () => {
         <ServicePage embedded />
       </div>
 
+      {/* Pricing Plans Section */}
+      <section id="pricing" className="pricing-section">
+        <div className="container">
+          <div className="section-header">
+            <h2 className="section-title">Choose Your Plan</h2>
+            <p className="section-description">
+              Professional music distribution plans designed for every stage of your music journey
+            </p>
+          </div>
+
+          <div className="pricing-grid">
+            {/* Free Plan */}
+            <div className="pricing-card">
+              <div className="pricing-card-header">
+                <h3 className="plan-name">FREE PLAN</h3>
+                <div className="plan-price">
+                  <span className="price-currency">₹</span>
+                  <span className="price-amount">0</span>
+                  <span className="price-period">Free</span>
+                </div>
+                <p className="plan-tagline">Best for Beginners & Trial Users</p>
+              </div>
+
+              <div className="pricing-card-body">
+                <ul className="features-list">
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>All Major Music Platforms</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Up to 5 Songs Only</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Single Artist</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Standard Distribution</span>
+                  </li>
+                  <li className="feature-item disabled">
+                    <span className="feature-icon">❌</span>
+                    <span>Callertune Facility</span>
+                  </li>
+                  <li className="feature-item disabled">
+                    <span className="feature-icon">❌</span>
+                    <span>YouTube Content ID</span>
+                  </li>
+                  <li className="feature-item disabled">
+                    <span className="feature-icon">❌</span>
+                    <span>Official Artist Channel</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Revenue Share: 60% Artist</span>
+                  </li>
+                  <li className="feature-item pending">
+                    <span className="feature-icon">⏳</span>
+                    <span>Standard Approval Time</span>
+                  </li>
+                  <li className="feature-item disabled">
+                    <span className="feature-icon">❌</span>
+                    <span>No Priority Support</span>
+                  </li>
+                </ul>
+                <p className="plan-note">👉 Ideal for artists who want to test the platform before upgrading.</p>
+              </div>
+
+              <div className="pricing-card-footer">
+                <Link to="/login" className="btn-plan">Start Free</Link>
+              </div>
+            </div>
+
+            {/* Basic Plan */}
+            <div className="pricing-card">
+              <div className="pricing-card-header">
+                <h3 className="plan-name">BASIC PLAN</h3>
+                <div className="plan-price">
+                  <span className="price-currency">₹</span>
+                  <span className="price-amount">999</span>
+                  <span className="price-period">One Time</span>
+                </div>
+                <p className="plan-tagline">Best for New & Independent Artists</p>
+              </div>
+
+              <div className="pricing-card-body">
+                <ul className="features-list">
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>All Major Music Platforms</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Limited Music Releases</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Single Artist</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Standard Distribution</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Schedule Release</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Revenue Share: 60% Artist</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Approval within 24 Hours</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>No Extra / Hidden Charges</span>
+                  </li>
+                  <li className="feature-item addon">
+                    <span className="feature-icon">➕</span>
+                    <span>YouTube Content ID (Add-on)</span>
+                  </li>
+                  <li className="feature-item addon">
+                    <span className="feature-icon">➕</span>
+                    <span>Callertune Facility (Add-on)</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="pricing-card-footer">
+                <Link to="/login" className="btn-plan">Get Started</Link>
+              </div>
+            </div>
+
+            {/* Standard Plan */}
+            <div className="pricing-card featured">
+              <div className="featured-badge">MOST POPULAR</div>
+              <div className="pricing-card-header">
+                <h3 className="plan-name">STANDARD PLAN</h3>
+                <div className="plan-price">
+                  <span className="price-currency">₹</span>
+                  <span className="price-amount">4,999</span>
+                  <span className="price-period">Lifetime</span>
+                </div>
+                <p className="plan-tagline">Best for Growing & Professional Artists</p>
+              </div>
+
+              <div className="pricing-card-body">
+                <ul className="features-list">
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>All Major Music Platforms</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Unlimited Releases</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Unlimited Artists</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>1 Custom Label</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Customized Callertune Facility</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Schedule Release</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Lifetime 80% Revenue Share</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>YouTube Content ID</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Approval within 24 Hours</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>No Extra / Hidden Charges</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Lifetime Song Availability</span>
+                  </li>
+                  <li className="feature-item addon">
+                    <span className="feature-icon">➕</span>
+                    <span>Official Artist Channel (Add-on)</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="pricing-card-footer">
+                <Link to="/login" className="btn-plan">Get Started</Link>
+              </div>
+            </div>
+
+            {/* Premium/White Label Plan */}
+            <div className="pricing-card">
+              <div className="pricing-card-header">
+                <h3 className="plan-name">PREMIUM / WHITE LABEL</h3>
+                <div className="plan-price">
+                  <span className="price-currency">₹</span>
+                  <span className="price-amount">9,999</span>
+                  <span className="price-period">Yearly</span>
+                </div>
+                <p className="plan-tagline">Best for Music Labels & Startups</p>
+              </div>
+
+              <div className="pricing-card-body">
+                <ul className="features-list">
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>All Major Platforms</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Unlimited Artists & Releases</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>White Label Distribution (Your Brand)</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Artist Dashboard + Admin Panel</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Customized Callertune Facility</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Priority Approval</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Revenue Sharing Control</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Content ID & Copyright Protection</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Illegal Content Takedown</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>No Extra / Hidden Charges</span>
+                  </li>
+                  <li className="feature-item included">
+                    <span className="feature-icon">✅</span>
+                    <span>Dedicated Support</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="pricing-card-footer">
+                <Link to="/login" className="btn-plan">Get Started</Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Embedded About Section */}
       <div id="about">
         <AboutPage embedded />
@@ -134,6 +410,7 @@ const IndexPage = () => {
               <h3>Quick Links</h3>
               <ul>
                 <li><a href="#home">Home</a></li>
+                <li><a href="#pricing">Pricing</a></li>
                 <li><a href="#services">Services</a></li>
                 <li><a href="#about">About</a></li>
                 <li><a href="#distribution-platforms">Distribution Platforms</a></li>
@@ -343,7 +620,274 @@ const IndexPage = () => {
           box-shadow: 0 4px 20px rgba(124, 77, 255, 0.3);
         }
 
+        /* Pricing Section */
+        .pricing-section {
+          padding: 5rem 0;
+          background: linear-gradient(180deg, #0B0D1A 0%, #1a1d2e 100%);
+          position: relative;
+          overflow: hidden;
+        }
+
+        .pricing-section::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: 
+            radial-gradient(circle at 20% 50%, rgba(124, 77, 255, 0.1) 0%, transparent 50%),
+            radial-gradient(circle at 80% 50%, rgba(212, 76, 187, 0.1) 0%, transparent 50%);
+          pointer-events: none;
+        }
+
+        .section-header {
+          text-align: center;
+          margin-bottom: 4rem;
+          position: relative;
+          z-index: 1;
+        }
+
+        .section-title {
+          font-size: 3rem;
+          font-weight: 800;
+          background: linear-gradient(135deg, #7C4DFF 0%, #D44CBB 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+          margin-bottom: 1rem;
+          letter-spacing: -0.02em;
+        }
+
+        .section-description {
+          font-size: 1.25rem;
+          color: #9ca3af;
+          max-width: 600px;
+          margin: 0 auto;
+        }
+
+        .pricing-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+          gap: 2rem;
+          max-width: 1400px;
+          margin: 0 auto;
+          position: relative;
+          z-index: 1;
+        }
+
+        @media (min-width: 768px) and (max-width: 1200px) {
+          .pricing-grid {
+            grid-template-columns: repeat(2, 1fr);
+          }
+        }
+
+        .pricing-card {
+          background: rgba(255, 255, 255, 0.03);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          border-radius: 1.5rem;
+          padding: 2.5rem;
+          transition: all 0.3s ease;
+          position: relative;
+          backdrop-filter: blur(10px);
+          display: flex;
+          flex-direction: column;
+        }
+
+        .pricing-card:hover {
+          transform: translateY(-8px);
+          border-color: rgba(124, 77, 255, 0.5);
+          box-shadow: 0 20px 40px rgba(124, 77, 255, 0.2);
+        }
+
+        .pricing-card.featured {
+          background: linear-gradient(135deg, rgba(124, 77, 255, 0.1) 0%, rgba(212, 76, 187, 0.1) 100%);
+          border: 2px solid #7C4DFF;
+        }
+
+        .pricing-card.featured:hover {
+          transform: translateY(-8px);
+          box-shadow: 0 25px 50px rgba(124, 77, 255, 0.3);
+        }
+
+        .featured-badge {
+          position: absolute;
+          top: -15px;
+          left: 50%;
+          transform: translateX(-50%);
+          background: linear-gradient(135deg, #7C4DFF 0%, #D44CBB 100%);
+          color: white;
+          padding: 0.5rem 1.5rem;
+          border-radius: 2rem;
+          font-size: 0.75rem;
+          font-weight: 700;
+          letter-spacing: 0.05em;
+          box-shadow: 0 4px 12px rgba(124, 77, 255, 0.4);
+        }
+
+        .pricing-card-header {
+          text-align: center;
+          margin-bottom: 2rem;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+          padding-bottom: 2rem;
+        }
+
+        .plan-name {
+          font-size: 1.25rem;
+          font-weight: 700;
+          color: #e5e7eb;
+          margin-bottom: 1.5rem;
+          letter-spacing: 0.05em;
+        }
+
+        .plan-price {
+          display: flex;
+          align-items: baseline;
+          justify-content: center;
+          gap: 0.5rem;
+          margin-bottom: 1rem;
+        }
+
+        .price-currency {
+          font-size: 1.5rem;
+          font-weight: 600;
+          color: #7C4DFF;
+        }
+
+        .price-amount {
+          font-size: 3.5rem;
+          font-weight: 900;
+          background: linear-gradient(135deg, #7C4DFF 0%, #D44CBB 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+          line-height: 1;
+        }
+
+        .price-period {
+          font-size: 1rem;
+          color: #9ca3af;
+          font-weight: 500;
+        }
+
+        .plan-tagline {
+          font-size: 0.95rem;
+          color: #9ca3af;
+          margin: 0;
+          font-style: italic;
+        }
+
+        .pricing-card-body {
+          flex: 1;
+          margin-bottom: 2rem;
+        }
+
+        .features-list {
+          list-style: none;
+          padding: 0;
+          margin: 0;
+        }
+
+        .feature-item {
+          display: flex;
+          align-items: flex-start;
+          gap: 0.75rem;
+          margin-bottom: 1rem;
+          font-size: 0.95rem;
+          line-height: 1.6;
+        }
+
+        .feature-item.included {
+          color: #e5e7eb;
+        }
+
+        .feature-item.addon {
+          color: #9ca3af;
+        }
+
+        .feature-item.disabled {
+          color: #6b7280;
+          opacity: 0.6;
+        }
+
+        .feature-item.pending {
+          color: #d1d5db;
+        }
+
+        .feature-icon {
+          font-size: 1.1rem;
+          flex-shrink: 0;
+          margin-top: 2px;
+        }
+
+        .plan-note {
+          margin-top: 1.5rem;
+          padding: 1rem;
+          background: rgba(124, 77, 255, 0.1);
+          border-left: 3px solid #7C4DFF;
+          border-radius: 0.5rem;
+          font-size: 0.9rem;
+          color: #d1d5db;
+          line-height: 1.6;
+        }
+
+        .pricing-card-footer {
+          margin-top: auto;
+        }
+
+        .btn-plan {
+          display: block;
+          width: 100%;
+          padding: 1rem 2rem;
+          background: linear-gradient(135deg, #7C4DFF 0%, #D44CBB 100%);
+          color: white;
+          font-size: 1.125rem;
+          font-weight: 600;
+          text-align: center;
+          text-decoration: none;
+          border-radius: 0.75rem;
+          border: none;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          box-shadow: 0 4px 15px rgba(124, 77, 255, 0.3);
+        }
+
+        .btn-plan:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 6px 25px rgba(124, 77, 255, 0.5);
+        }
+
+        @media (max-width: 1024px) {
+          .pricing-grid {
+            grid-template-columns: 1fr;
+            max-width: 500px;
+          }
+        }
+
+        @media (max-width: 768px) {
+          .pricing-section {
+            padding: 3rem 0;
+          }
+
+          .section-title {
+            font-size: 2rem;
+          }
+
+          .section-description {
+            font-size: 1rem;
+          }
+
+          .pricing-card {
+            padding: 2rem;
+          }
+
+          .price-amount {
+            font-size: 2.5rem;
+          }
+        }
+
         /* Footer */
+
         .landing-footer {
           background: #0B0D1A;
           color: #9ca3af;

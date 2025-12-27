@@ -69,18 +69,18 @@ const Profile = () => {
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
-    
+
     // Validate required fields
     if (!formData.name || !formData.phone) {
       alert('Please fill in all required personal information fields');
       return;
     }
-    
+
     if (!formData.pan || !formData.aadhar) {
       alert('Please fill in all required KYC details');
       return;
     }
-    
+
     if (!formData.accountHolderName || !formData.bankName || !formData.bankAccount || !formData.ifsc) {
       alert('Please fill in all required bank details');
       return;
@@ -88,24 +88,24 @@ const Profile = () => {
 
     try {
       setSaving(true);
-      
+
       // Update database
       const sanitizedEmail = user.email.replace(/\./g, '_');
       const userRef = dbRef(database, `artist/${sanitizedEmail}`);
-      
+
       const updatedData = {
         ...formData,
         profileCompleted: true,
         updatedAt: new Date().toISOString()
       };
-      
+
       await update(userRef, updatedData);
-      
+
       // Update AuthContext
       await updateProfile(updatedData);
-      
+
       alert('Profile saved successfully!');
-      
+
       // Navigate to dashboard if this was first-time profile completion
       if (!user.profileCompleted) {
         navigate('/artist/dashboard');
@@ -457,8 +457,8 @@ const Profile = () => {
 
             {/* Save Button */}
             <div className="form-actions">
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 className="save-profile-btn"
                 disabled={saving}
               >

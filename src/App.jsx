@@ -25,6 +25,7 @@ import RevenueManagement from './pages/admin/RevenueManagement';
 import ContentManagement from './pages/admin/ContentManagement';
 import MasterData from './pages/admin/MasterData';
 import PaymentRequests from './pages/admin/PaymentRequests';
+import PaymentMigration from './pages/admin/PaymentMigration';
 
 import IndexPage from './landingpages/pages/Web/IndexPage';
 import NavbarPage from './landingpages/pages/Web/NavbarPage';
@@ -237,6 +238,14 @@ function App() {
                         element={
                             <ProtectedRoute allowedRoles={['admin']}>
                                 <MasterData />
+                            </ProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/admin/payment-migration"
+                        element={
+                            <ProtectedRoute allowedRoles={['admin']}>
+                                <PaymentMigration />
                             </ProtectedRoute>
                         }
                     />

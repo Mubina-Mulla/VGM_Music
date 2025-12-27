@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Sidebar from '../../components/Sidebar';
 import { Trash2, Ban, Music, User, AlertTriangle, Plus, X, Search, CheckCircle } from 'lucide-react';
+import { database } from '../../firebase';
+import { ref, onValue } from 'firebase/database';
 
 const ContentManagement = () => {
     const [songs, setSongs] = useState([
@@ -12,6 +14,57 @@ const ContentManagement = () => {
         { id: 1, name: 'Bad Actor', email: 'bad@example.com', violations: 3, status: 'active' },
         { id: 2, name: 'Spammer User', email: 'spam@example.com', violations: 5, status: 'active' },
     ]);
+
+    const [users, setUsers] = useState([]);
+    const [loadingUsers, setLoadingUsers] = useState(true);
+
+    // Fetch all users from Firebase
+    useEffect(() => {
+        const usersRef = ref(database, 'artist'); // Fetch from 'artist' node
+        const unsubscribe = onValue(usersRef, (snapshot) => {
+            if (snapshot.exists()) {
+                const data = snapshot.val();
+                console.log('Fetched artists data from "artist" node:', data);
+
+                const usersList = Object.keys(data)
+                    .map(key => ({
+                        id: key,
+                        ...data[key]
+                    }))
+                    .filter(user => {
+                        // Filter to show only users with displayName or name
+                        const hasName = user.displayName || user.name;
+                        console.log(`Artist ${user.id}:`, user, 'hasName:', hasName);
+                        return hasName;
+                    });
+
+                // Remove duplicates based on email
+                const uniqueUsers = [];
+                const seenEmails = new Set();
+
+                usersList.forEach(user => {
+                    if (user.email && !seenEmails.has(user.email)) {
+                        seenEmails.add(user.email);
+                        uniqueUsers.push(user);
+                    } else if (!user.email) {
+                        // If no email, use ID as unique identifier
+                        uniqueUsers.push(user);
+                    }
+                });
+
+                console.log('Processed artists list (with duplicates):', usersList.length);
+                console.log('Unique artists list:', uniqueUsers);
+                console.log('Total unique artists found:', uniqueUsers.length);
+                setUsers(uniqueUsers);
+            } else {
+                console.log('No artists found in Firebase "artist" node');
+                setUsers([]);
+            }
+            setLoadingUsers(false);
+        });
+
+        return () => unsubscribe();
+    }, []);
 
     const handleRemoveSong = (songId) => {
         if (confirm('Are you sure you want to remove this song?')) {
@@ -47,7 +100,7 @@ const ContentManagement = () => {
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [modalType, setModalType] = useState('song');
-    const [newItem, setNewItem] = useState({ title: '', artist: '', reason: '', name: '', email: '', violations: 1 });
+    const [newItem, setNewItem] = useState({ title: '', artist: '', artistEmail: '', reason: '', name: '', email: '', violations: 1 });
 
     const handleAddItem = (e) => {
         e.preventDefault();
@@ -72,7 +125,7 @@ const ContentManagement = () => {
             setArtists([...artists, newArtist]);
         }
         setIsModalOpen(false);
-        setNewItem({ title: '', artist: '', reason: '', name: '', email: '', violations: 1 });
+        setNewItem({ title: '', artist: '', artistEmail: '', reason: '', name: '', email: '', violations: 1 });
         alert(`${modalType === 'song' ? 'Song' : 'Artist'} added successfully`);
     };
 
@@ -313,15 +366,34 @@ const ContentManagement = () => {
                                         />
                                     </div>
                                     <div className="form-group">
-                                        <label>Artist Name</label>
-                                        <input
-                                            type="text"
+                                        <label>Select Artist *</label>
+                                        <select
                                             className="form-input"
                                             required
-                                            value={newItem.artist}
-                                            onChange={e => setNewItem({ ...newItem, artist: e.target.value })}
-                                            placeholder="Enter artist name"
-                                        />
+                                            value={newItem.artistEmail}
+                                            onChange={e => {
+                                                const selectedUser = users.find(u => u.email === e.target.value);
+                                                setNewItem({
+                                                    ...newItem,
+                                                    artistEmail: e.target.value,
+                                                    artist: selectedUser ? (selectedUser.displayName || selectedUser.name) : ''
+                                                });
+                                            }}
+                                            style={{ cursor: 'pointer' }}
+                                        >
+                                            <option value="" style={{ color: 'black' }}>
+                                                {loadingUsers ? 'Loading artists...' : 'Select an artist'}
+                                            </option>
+                                            {users.map(user => (
+                                                <option
+                                                    key={user.id}
+                                                    value={user.email}
+                                                    style={{ color: 'black' }}
+                                                >
+                                                    {user.displayName || user.name || user.email}
+                                                </option>
+                                            ))}
+                                        </select>
                                     </div>
                                     <div className="form-group">
                                         <label>Flag Reason</label>

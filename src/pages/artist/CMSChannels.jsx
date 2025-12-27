@@ -92,22 +92,6 @@ const CMSChannels = () => {
     setShowViewModal(true);
   };
 
-  const handleDeleteRequest = async (requestId) => {
-    if (!window.confirm('Are you sure you want to delete this request?')) {
-      return;
-    }
-
-    try {
-      const { remove } = await import('firebase/database');
-      const requestRef = ref(database, `cms_requests/${requestId}`);
-      await remove(requestRef);
-      showSuccessToast('✅ Request deleted successfully!');
-    } catch (error) {
-      console.error('Error deleting request:', error);
-      showSuccessToast('❌ Failed to delete request');
-    }
-  };
-
   const handleSubmitRequest = async (e) => {
     e.preventDefault();
 
@@ -364,14 +348,6 @@ const CMSChannels = () => {
                                   onClick={() => handleViewChannel(channel)}
                                 >
                                   <Eye size={18} />
-                                </button>
-                                <button
-                                  className="action-btn"
-                                  title="Delete Request"
-                                  onClick={() => handleDeleteRequest(channel.id)}
-                                  style={{ color: 'rgb(239, 68, 68)' }}
-                                >
-                                  <Trash2 size={18} />
                                 </button>
                               </div>
                             </td>

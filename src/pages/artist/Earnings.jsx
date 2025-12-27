@@ -25,6 +25,7 @@ const Earnings = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all'); // 'all', 'pending', 'paid'
     const [viewMode, setViewMode] = useState('requests'); // 'requests', 'history'
+    const [historyStatusFilter, setHistoryStatusFilter] = useState('all'); // 'all', 'pending', 'paid' for Payment History
     const [selectedMonth, setSelectedMonth] = useState('all');
     const [availableMonths, setAvailableMonths] = useState([]);
     const [dateFilterType, setDateFilterType] = useState('custom'); // 'all', 'month', 'custom'
@@ -83,9 +84,9 @@ const Earnings = () => {
             const emailKey = user.email.replace(/\./g, '_');
 
             // Fetch both payment sources in parallel
-            const [paymentsSnapshot, artistPaymentsSnapshot] = await Promise.all([
+            const [paymentsSnapshot, adminPaymentsSnapshot] = await Promise.all([
                 get(ref(database, `paymentRequests/${emailKey}`)),
-                get(ref(database, `artist/${emailKey}/payments`))
+                get(ref(database, `payments/${emailKey}`))
             ]);
 
             const allPayments = [];
@@ -102,8 +103,8 @@ const Earnings = () => {
             }
 
             // Process admin payments
-            if (artistPaymentsSnapshot.exists()) {
-                artistPaymentsSnapshot.forEach(paymentChild => {
+            if (adminPaymentsSnapshot.exists()) {
+                adminPaymentsSnapshot.forEach(paymentChild => {
                     allPayments.push({
                         id: paymentChild.key,
                         type: 'payment',
@@ -119,19 +120,22 @@ const Earnings = () => {
                 return dateB - dateA;
             });
 
-            // Group payments by song title
+            // Group payments by month instead of song title
             const grouped = {};
             allPayments.forEach(payment => {
-                const songKey = payment.songTitle || payment.songId || 'Unknown Song';
-                if (!grouped[songKey]) {
-                    grouped[songKey] = [];
+                const paymentDate = new Date(payment.paidAt || payment.requestedAt);
+                if (!isNaN(paymentDate.getTime())) {
+                    const monthKey = `${paymentDate.getFullYear()}-${String(paymentDate.getMonth() + 1).padStart(2, '0')}`;
+                    if (!grouped[monthKey]) {
+                        grouped[monthKey] = [];
+                    }
+                    grouped[monthKey].push(payment);
                 }
-                grouped[songKey].push(payment);
             });
 
-            // Sort each song's payments by date (newest first)
-            Object.keys(grouped).forEach(songKey => {
-                grouped[songKey].sort((a, b) => {
+            // Sort each month's payments by date (newest first)
+            Object.keys(grouped).forEach(monthKey => {
+                grouped[monthKey].sort((a, b) => {
                     const dateA = new Date(a.paidAt || a.requestedAt);
                     const dateB = new Date(b.paidAt || b.requestedAt);
                     return dateB - dateA;
@@ -487,6 +491,83 @@ const Earnings = () => {
         showToast('Invoice downloaded successfully!', 'success');
     };
 
+    const generateInvoice = (payment) => {
+        const invoiceHTML = `<!DOCTYPE html>
+<html><head><title>Invoice</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: Arial, sans-serif; padding: 40px; background: #f5f5f5; }
+.invoice { max-width: 800px; margin: 0 auto; background: white; padding: 40px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+h1 { font-size: 32px; margin-bottom: 20px; }
+.header { display: flex; justify-content: space-between; margin-bottom: 30px; }
+.company, .customer { flex: 1; }
+.info-label { font-weight: bold; margin-bottom: 5px; }
+.invoice-details { text-align: right; margin-bottom: 20px; color: #666; }
+table { width: 100%; border-collapse: collapse; margin: 30px 0; background: #f9f9f9; }
+th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+th { background: #e0e0e0; font-weight: bold; }
+.total-row { background: white; font-weight: bold; }
+.payment-details { margin-top: 30px; }
+.payment-details div { margin-bottom: 5px; }
+.thank-you { margin-top: 40px; padding-top: 20px; border-top: 1px solid #ddd; text-align: center; color: #666; }
+.buttons { margin-top: 30px; text-align: center; }
+button { padding: 12px 24px; margin: 0 10px; font-size: 16px; cursor: pointer; border: none; border-radius: 4px; background: #4CAF50; color: white; }
+button:hover { background: #45a049; }
+@media print { .buttons { display: none; } }
+</style></head><body>
+<div class="invoice">
+<h1>INVOICE</h1>
+<div class="invoice-details">
+<div><strong>Invoice #:</strong> INV-${(payment.id || Date.now()).toString().substring(0, 8).toUpperCase()}</div>
+<div><strong>Issue Date:</strong> ${new Date().toLocaleDateString()}</div>
+<div><strong>Payment Date:</strong> ${payment.acceptedAt ? new Date(payment.acceptedAt).toLocaleDateString() : new Date().toLocaleDateString()}</div>
+</div>
+<div class="header">
+<div class="company">
+<div class="info-label">BILL FROM:</div>
+<div><strong>VGM Music Platform</strong></div>
+<div>Music Distribution Platform</div>
+<div>support@vgmmusic.com</div>
+<div>+91 1234567890</div>
+</div>
+<div class="customer">
+<div class="info-label">BILL TO:</div>
+<div><strong>${user.displayName || user.email}</strong></div>
+<div>${user.email}</div>
+<div>Artist ID: ${payment.artistId || user.uid}</div>
+</div>
+</div>
+<table>
+<tr><th>Date</th><th>Description</th><th>Amount</th></tr>
+<tr>
+<td>${payment.requestedAt ? new Date(payment.requestedAt).toLocaleDateString() : new Date().toLocaleDateString()}</td>
+<td>Payment for ${payment.songTitle || payment.month || 'Services'}</td>
+<td>₹${(payment.amount || 0).toLocaleString()}</td>
+</tr>
+<tr class="total-row">
+<td colspan="2" style="text-align: right;"><strong>Total Amount</strong></td>
+<td><strong>₹${(payment.amount || 0).toLocaleString()}</strong></td>
+</tr>
+</table>
+<div class="payment-details">
+<div><strong>Payment Mode:</strong> ${payment.paymentMode || 'Bank Transfer'}</div>
+<div><strong>Payment Status:</strong> ${payment.status === 'accepted' ? 'ACCEPTED' : 'PAID'}</div>
+<div><strong>Processed By:</strong> ${payment.initiatedBy || 'Admin'}</div>
+${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
+</div>
+<div class="thank-you">Thank you for using VGM Music Platform!</div>
+<div class="buttons">
+<button onclick="window.print()">📥 Download PDF</button>
+<button onclick="window.print()">🖨️ Print</button>
+</div>
+</div></body></html>`;
+        const printWindow = window.open('', '_blank');
+        if (printWindow) {
+            printWindow.document.write(invoiceHTML);
+            printWindow.document.close();
+        }
+    };
+
     // ... I'll jump to the rendering part ...
 
     return (
@@ -652,9 +733,9 @@ const Earnings = () => {
                             <table className="table">
                                 <thead>
                                     <tr>
-                                        <th>Song Title</th>
-                                        <th>Requested Amount (₹)</th>
-                                        <th>Request Date</th>
+                                        <th>Month</th>
+                                        <th>Amount</th>
+                                        <th>Payment Date</th>
                                         <th>Status</th>
                                         <th>Action</th>
                                     </tr>
@@ -698,9 +779,25 @@ const Earnings = () => {
 
                                         return matchesSearch && matchesStatus && matchesMonth;
                                     }).length === 0 ? (
-                                        <tr><td colSpan="5" style={{ textAlign: 'center' }}>
-                                            {searchTerm || statusFilter !== 'all' || selectedDate ? 'No songs found matching filters' : 'No approved songs yet'}
-                                        </td></tr>
+                                        // Check if there are admin payments before showing "no songs" message
+                                        paymentRequests.filter(p => {
+                                            if (p.songId) return false; // Skip song payments
+                                            if (selectedDate) {
+                                                if (p.month === selectedDate) return true;
+                                                if (p.requestedAt) {
+                                                    const paymentDate = new Date(p.requestedAt);
+                                                    const [year, month] = selectedDate.split('-');
+                                                    return paymentDate.getFullYear() === parseInt(year) &&
+                                                        paymentDate.getMonth() === parseInt(month) - 1;
+                                                }
+                                                return false;
+                                            }
+                                            return true;
+                                        }).length > 0 ? null : (
+                                            <tr><td colSpan="5" style={{ textAlign: 'center' }}>
+                                                {searchTerm || statusFilter !== 'all' || selectedDate ? 'No Payment found matching filters' : 'No payment requests yet'}
+                                            </td></tr>
+                                        )
                                     ) : approvedSongs.filter(song => {
                                         const request = paymentRequests.find(r => r.songId === song.id);
                                         const paymentStatus = getPaymentStatus(song.id);
@@ -727,9 +824,6 @@ const Earnings = () => {
 
                                         return matchesSearch && matchesStatus && matchesMonth;
                                     }).map(song => {
-                                        const paymentStatus = getPaymentStatus(song.id);
-                                        const requestedAmount = getRequestedAmount(song.id);
-                                        const request = paymentRequests.find(r => r.songId === song.id);
                                         return (
                                             <tr key={song.id}>
                                                 <td>
@@ -738,51 +832,84 @@ const Earnings = () => {
                                                         {song.title}
                                                     </div>
                                                 </td>
-                                                <td>
-                                                    {requestedAmount > 0 ? (
-                                                        <span className="earnings-amount">₹{requestedAmount.toLocaleString()}</span>
-                                                    ) : (
-                                                        <span style={{ color: 'var(--color-text-tertiary)' }}>—</span>
-                                                    )}
-                                                </td>
-                                                <td>
-                                                    {request?.requestedAt ? (
-                                                        new Date(request.requestedAt).toLocaleDateString()
-                                                    ) : (
-                                                        <span style={{ color: 'var(--color-text-tertiary)' }}>—</span>
-                                                    )}
-                                                </td>
-                                                <td>
-                                                    {paymentStatus === 'pending' && (
-                                                        <span className="badge badge-warning">Requested</span>
-                                                    )}
-                                                    {paymentStatus === 'paid' && (
-                                                        <span className="badge badge-success">Paid</span>
-                                                    )}
-                                                    {!paymentStatus && (
-                                                        <span className="badge badge-info">Available</span>
-                                                    )}
-                                                </td>
-                                                <td>
-                                                    {!paymentStatus && (
-                                                        <button
-                                                            className="btn btn-sm btn-primary"
-                                                            onClick={() => requestPayment(song)}
-                                                        >
-                                                            <Send size={16} />
-                                                            Request
-                                                        </button>
-                                                    )}
-                                                    {paymentStatus === 'pending' && (
-                                                        <span style={{ color: 'var(--color-warning)' }}>Pending...</span>
-                                                    )}
-                                                    {paymentStatus === 'paid' && (
-                                                        <span style={{ color: 'var(--color-success)' }}>Completed</span>
-                                                    )}
-                                                </td>
+                                                <td></td>
+                                                <td></td>
+                                                <td></td>
+                                                <td></td>
                                             </tr>
                                         );
                                     })}
+
+                                    {/* Admin Payments */}
+                                    {paymentRequests.filter(p => {
+                                        if (p.songId) return false; // Skip song payments
+
+                                        // Filter by month if selected
+                                        if (selectedDate) {
+                                            // p.month is usually "YYYY-MM"
+                                            if (p.month === selectedDate) return true;
+
+                                            // Fallback to requestedAt if month field missing
+                                            if (p.requestedAt) {
+                                                const paymentDate = new Date(p.requestedAt);
+                                                const [year, month] = selectedDate.split('-');
+                                                return paymentDate.getFullYear() === parseInt(year) &&
+                                                    paymentDate.getMonth() === parseInt(month) - 1;
+                                            }
+                                            return false;
+                                        }
+                                        return true;
+                                    }).map((payment, idx) => (
+                                        <tr key={`admin-${idx}`}>
+                                            <td>
+                                                <Music size={16} style={{ display: 'inline', marginRight: '8px' }} />
+                                                {payment.month ? (() => {
+                                                    const [year, month] = payment.month.split('-');
+                                                    const monthDate = new Date(parseInt(year), parseInt(month) - 1);
+                                                    return monthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+                                                })() : payment.songTitle || 'Payment'}
+                                            </td>
+                                            <td><span className="earnings-amount">₹{(payment.amount || 0).toLocaleString()}</span></td>
+                                            <td>{payment.requestedAt ? new Date(payment.requestedAt).toLocaleDateString() : '—'}</td>
+                                            <td>
+                                                {payment.status === 'pending' && <span className="badge badge-warning">Pending</span>}
+                                                {payment.status === 'paid' && <span className="badge badge-success">Paid</span>}
+                                            </td>
+                                            <td>
+                                                {payment.status === 'pending' && (
+                                                    <button className="btn btn-sm btn-success" onClick={() => {
+                                                        // Accept payment and show invoice
+                                                        const emailKey = user.email.replace(/\./g, '_');
+                                                        const updatedPayment = {
+                                                            ...payment,
+                                                            status: 'paid',
+                                                            paidAt: new Date().toISOString(),
+                                                            acceptedAt: new Date().toISOString()
+                                                        };
+
+                                                        update(ref(database, `payments/${emailKey}/${payment.id}`), {
+                                                            status: 'paid',
+                                                            paidAt: new Date().toISOString(),
+                                                            acceptedAt: new Date().toISOString()
+                                                        }).then(() => {
+                                                            showToast('Payment accepted!', 'success');
+                                                            fetchPayments();
+                                                        });
+                                                    }}>
+                                                        <Check size={16} /> Accept
+                                                    </button>
+                                                )}
+                                                {(payment.status === 'paid' || payment.status === 'accepted') && (
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                        <span style={{ color: 'var(--color-success)' }}>✓ Completed</span>
+                                                        <button className="btn btn-sm btn-info" onClick={() => generateInvoice(payment)}>
+                                                            <FileDown size={16} /> Invoice
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    ))}
                                 </tbody>
                             </table>
                         </div>
@@ -796,6 +923,26 @@ const Earnings = () => {
                             <h2 className="section-title" style={{ margin: 0 }}>Payment History</h2>
 
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                                {/* Status Filter Buttons */}
+                                <button
+                                    className={`filter-btn ${historyStatusFilter === 'all' ? 'active' : ''}`}
+                                    onClick={() => setHistoryStatusFilter('all')}
+                                >
+                                    All
+                                </button>
+                                <button
+                                    className={`filter-btn ${historyStatusFilter === 'pending' ? 'active' : ''}`}
+                                    onClick={() => setHistoryStatusFilter('pending')}
+                                >
+                                    Pending
+                                </button>
+                                <button
+                                    className={`filter-btn ${historyStatusFilter === 'paid' ? 'active' : ''}`}
+                                    onClick={() => setHistoryStatusFilter('paid')}
+                                >
+                                    Completed
+                                </button>
+
                                 {/* Date Picker */}
                                 <input
                                     type="month"
@@ -839,7 +986,7 @@ const Earnings = () => {
                                 <thead>
                                     <tr>
                                         <th>Date</th>
-                                        <th>Song</th>
+                                        <th>Month</th>
                                         <th>Amount</th>
                                         <th>Payment Mode</th>
                                         <th>Status</th>
@@ -858,54 +1005,73 @@ const Earnings = () => {
                                                 <td><div className="skeleton skeleton-button"></div></td>
                                             </tr>
                                         ))
-                                    ) : Object.keys(groupedPayments).filter(songTitle =>
-                                        songTitle.toLowerCase().includes(searchTerm.toLowerCase())
-                                    ).length === 0 ? (
+                                    ) : Object.keys(groupedPayments).filter(monthKey => {
+                                        const [year, month] = monthKey.split('-');
+                                        const monthDate = new Date(parseInt(year), parseInt(month) - 1);
+                                        const monthName = monthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+                                        const matchesSearch = monthName.toLowerCase().includes(searchTerm.toLowerCase());
+
+                                        // Check status filter for empty check
+                                        const monthPayments = groupedPayments[monthKey];
+                                        const matchesStatus = historyStatusFilter === 'all' ||
+                                            monthPayments.some(p => p.status === historyStatusFilter);
+
+                                        return matchesSearch && matchesStatus;
+                                    }).length === 0 ? (
                                         <tr><td colSpan="6" style={{ textAlign: 'center' }}>
                                             {searchTerm ? 'No payment history matching search' : 'No payment history'}
                                         </td></tr>
                                     ) : Object.keys(groupedPayments)
-                                        .filter(songTitle => {
-                                            // Filter by search and month
-                                            const songPayments = groupedPayments[songTitle];
-                                            const matchesSearch = songTitle.toLowerCase().includes(searchTerm.toLowerCase());
+                                        .filter(monthKey => {
+                                            const [year, month] = monthKey.split('-');
+                                            const monthDate = new Date(parseInt(year), parseInt(month) - 1);
+                                            const monthName = monthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+                                            const matchesSearch = monthName.toLowerCase().includes(searchTerm.toLowerCase());
 
-                                            // Check if any payment in this song group matches the selected month
-                                            if (selectedMonth === 'all') return matchesSearch;
+                                            // Check if this month matches the selected month filter
+                                            const matchesMonthFilter = selectedMonth === 'all' || monthKey === selectedMonth;
 
-                                            const hasPaymentInMonth = songPayments.some(payment => {
-                                                const date = new Date(payment.paidAt || payment.requestedAt);
-                                                if (isNaN(date.getTime())) return false;
-                                                const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-                                                return monthKey === selectedMonth;
-                                            });
+                                            // Check if this month has payments matching the status filter
+                                            const monthPayments = groupedPayments[monthKey];
+                                            const matchesStatus = historyStatusFilter === 'all' ||
+                                                monthPayments.some(p => p.status === historyStatusFilter);
 
-                                            return matchesSearch && hasPaymentInMonth;
+                                            return matchesSearch && matchesMonthFilter && matchesStatus;
                                         })
-                                        .map(songTitle => {
-                                            const songPayments = groupedPayments[songTitle];
-                                            const latestPayment = songPayments[0];
-                                            const isExpanded = expandedSong === songTitle;
-                                            const totalAmount = songPayments.reduce((sum, p) => sum + p.amount, 0);
+                                        .sort((a, b) => b.localeCompare(a))
+                                        .map(monthKey => {
+                                            // Filter payments within this month by status
+                                            const allMonthPayments = groupedPayments[monthKey];
+                                            const monthPayments = historyStatusFilter === 'all'
+                                                ? allMonthPayments
+                                                : allMonthPayments.filter(p => p.status === historyStatusFilter);
+
+                                            const latestPayment = monthPayments[0];
+                                            const isExpanded = expandedSong === monthKey;
+                                            const totalAmount = monthPayments.reduce((sum, p) => sum + p.amount, 0);
+
+                                            const [year, month] = monthKey.split('-');
+                                            const monthDate = new Date(parseInt(year), parseInt(month) - 1);
+                                            const monthName = monthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
                                             return (
-                                                <React.Fragment key={songTitle}>
-                                                    {/* Main Row - Song with Latest Payment */}
+                                                <React.Fragment key={monthKey}>
+                                                    {/* Main Row - Month with Latest Payment */}
                                                     <tr
                                                         className={`grouped-payment-row ${isExpanded ? 'expanded' : ''}`}
-                                                        style={{ cursor: songPayments.length > 1 ? 'pointer' : 'default' }}
+                                                        style={{ cursor: monthPayments.length > 1 ? 'pointer' : 'default' }}
                                                     >
                                                         <td>
                                                             <div>{new Date(latestPayment.paidAt || latestPayment.requestedAt).toLocaleDateString()}</div>
                                                         </td>
-                                                        <td onClick={() => songPayments.length > 1 && setExpandedSong(isExpanded ? null : songTitle)}>
+                                                        <td onClick={() => monthPayments.length > 1 && setExpandedSong(isExpanded ? null : monthKey)}>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                                                <Music size={16} />
-                                                                <span style={{ fontWeight: '600' }}>{songTitle}</span>
-                                                                {songPayments.length > 1 && (
+                                                                <Calendar size={16} />
+                                                                <span style={{ fontWeight: '600' }}>{monthName}</span>
+                                                                {monthPayments.length > 1 && (
                                                                     <>
                                                                         <span className="payment-count-badge">
-                                                                            {songPayments.length} payments
+                                                                            {monthPayments.length} payments
                                                                         </span>
                                                                         <span style={{ marginLeft: 'auto', fontSize: '1.2rem' }}>
                                                                             {isExpanded ? '▼' : '▶'}
@@ -915,8 +1081,8 @@ const Earnings = () => {
                                                             </div>
                                                         </td>
                                                         <td className="earnings-amount">
-                                                            ₹{songPayments.length > 1 ? totalAmount.toLocaleString() : latestPayment.amount.toLocaleString()}
-                                                            {songPayments.length > 1 && (
+                                                            ₹{monthPayments.length > 1 ? totalAmount.toLocaleString() : latestPayment.amount.toLocaleString()}
+                                                            {monthPayments.length > 1 && (
                                                                 <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.5)' }}>
                                                                     Latest: ₹{latestPayment.amount.toLocaleString()}
                                                                 </div>
@@ -951,13 +1117,13 @@ const Earnings = () => {
                                                     </tr>
 
                                                     {/* Expanded Rows - All Other Payments */}
-                                                    {isExpanded && songPayments.slice(1).map((payment, idx) => (
-                                                        <tr key={`${songTitle}-${idx}`} className="expanded-payment-row">
+                                                    {isExpanded && monthPayments.slice(1).map((payment, idx) => (
+                                                        <tr key={`${monthKey}-${idx}`} className="expanded-payment-row">
                                                             <td style={{ paddingLeft: '2rem', fontSize: '0.875rem', color: 'rgba(255,255,255,0.7)' }}>
                                                                 {new Date(payment.paidAt || payment.requestedAt).toLocaleDateString()}
                                                             </td>
                                                             <td style={{ paddingLeft: '3rem', fontSize: '0.875rem', color: 'rgba(255,255,255,0.7)' }}>
-                                                                Payment #{idx + 2}
+                                                                {payment.songTitle || `Payment #${idx + 2}`}
                                                                 {payment.note && (
                                                                     <div style={{ fontSize: '0.75rem', marginTop: '4px' }}>
                                                                         Note: {payment.note}
@@ -1000,8 +1166,7 @@ const Earnings = () => {
                             </table>
                         </div>
                     </div>
-                )
-                }
+                )}
 
                 {/* Amount Input Modal */}
                 {
@@ -1038,8 +1203,7 @@ const Earnings = () => {
                                 </div>
                             </div>
                         </div>
-                    )
-                }
+                    )}
             </main >
 
             <style>{`

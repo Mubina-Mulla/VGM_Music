@@ -39,6 +39,14 @@ const PaymentRequests = () => {
     const [selectedArtistPayments, setSelectedArtistPayments] = useState(null);
     const [returnToArtistModal, setReturnToArtistModal] = useState(false);
 
+    // Artist Payment Form State
+    const [artistsList, setArtistsList] = useState([]);
+    const [selectedArtist, setSelectedArtist] = useState('');
+    const [paymentMonth, setPaymentMonth] = useState('');
+    const [bulkPaymentAmount, setBulkPaymentAmount] = useState('');
+    const [csvFile, setCsvFile] = useState(null);
+
+
     const filterByMonth = (list, dateKey) => {
         if (!selectedMonth) return list;
         return list.filter(item => item[dateKey] && item[dateKey].startsWith(selectedMonth));
@@ -90,6 +98,7 @@ const PaymentRequests = () => {
         // Fetch other data
         fetchApprovedSongs();
         fetchPaymentHistory();
+        fetchArtists();
 
         return () => unsubscribe();
     }, []);
@@ -151,6 +160,116 @@ const PaymentRequests = () => {
         }
     };
 
+    const fetchArtists = async () => {
+        try {
+            console.log('Fetching artists from Firebase...');
+            const artistsRef = ref(database, 'artist');
+            const snapshot = await get(artistsRef);
+            console.log('Artist snapshot exists:', snapshot.exists());
+            if (snapshot.exists()) {
+                const artists = [];
+                snapshot.forEach(child => {
+                    const artistData = child.val();
+                    const key = child.key;
+
+                    // Check if key is email (contains @ after replacing _)
+                    const isEmailKey = key.replace(/_/g, '.').includes('@');
+
+                    let email = '';
+                    let name = '';
+
+                    if (isEmailKey) {
+                        // Key is email - handle both formats: _at_ and _
+                        email = key.replace(/_at_/g, '@').replace(/_/g, '.');
+                        name = artistData.name || artistData.displayName || email.split('@')[0];
+                    } else {
+                        // Key is UID, get email from data
+                        email = artistData.email || artistData.artistEmail || 'Unknown';
+                        name = artistData.name || artistData.displayName || (email !== 'Unknown' ? email.split('@')[0] : 'Unknown Artist');
+                    }
+
+                    // Debug log for Tushar
+                    if (name.includes('Tushar') || email.includes('tushar')) {
+                        console.log('Tushar Debug:', { name, email, profileCompleted: artistData.profileCompleted, key });
+                    }
+
+                    // Only add artists with completed profiles
+                    if (email && email !== 'Unknown' && artistData.profileCompleted === true) {
+                        artists.push({ email, name, key });
+                    }
+                });
+
+                // Sort artists to prioritize email-based keys (more reliable names)
+                // Email-based keys come first, then UID-based
+                artists.sort((a, b) => {
+                    const aIsEmail = a.email === a.key?.replace(/_at_/g, '@').replace(/_/g, '.');
+                    const bIsEmail = b.email === b.key?.replace(/_at_/g, '@').replace(/_/g, '.');
+                    if (aIsEmail && !bIsEmail) return -1;
+                    if (!aIsEmail && bIsEmail) return 1;
+                    return 0;
+                });
+
+                // Remove duplicates based on email
+                const uniqueArtists = [];
+                const seenEmails = new Set();
+
+                artists.forEach(artist => {
+                    const emailLower = artist.email.toLowerCase();
+                    // Only check email uniqueness (allow same names with different emails)
+                    if (!seenEmails.has(emailLower)) {
+                        seenEmails.add(emailLower);
+                        uniqueArtists.push(artist);
+                    }
+                });
+
+                uniqueArtists.sort((a, b) => a.name.localeCompare(b.name));
+
+                console.log('Total artists found:', uniqueArtists.length, uniqueArtists);
+                setArtistsList(uniqueArtists);
+            } else {
+                console.warn('No artists found in Firebase artist node');
+            }
+        } catch (error) {
+            console.error('Error fetching artists:', error);
+        }
+    };
+
+    const handleArtistPaymentSubmit = async (e) => {
+        e.preventDefault();
+
+        if (!selectedArtist || !paymentMonth || !bulkPaymentAmount) {
+            showToast('Please fill all required fields', 'error');
+            return;
+        }
+
+        try {
+            const emailKey = selectedArtist.replace(/\./g, '_');
+            const paymentKey = `${Date.now()}`;
+
+            await set(ref(database, `payments/${emailKey}/${paymentKey}`), {
+                amount: parseFloat(bulkPaymentAmount),
+                month: paymentMonth,
+                songTitle: `Payment - ${paymentMonth}`, // Display in earnings table
+                requestedAt: new Date().toISOString(),
+                status: 'pending',
+                paymentMode: 'Bank Transfer',
+                initiatedBy: 'Admin',
+                csvFile: csvFile ? csvFile.name : null,
+                artistEmail: selectedArtist
+            });
+
+            showToast('Payment Successful!', 'success');
+            setSelectedArtist('');
+            setPaymentMonth('');
+            setBulkPaymentAmount('');
+            setCsvFile(null);
+        } catch (error) {
+            console.error('Error processing payment:', error);
+            showToast('Payment Failed', 'error');
+        }
+    };
+
+
     const [showPaymentConfirmModal, setShowPaymentConfirmModal] = useState(false);
     const [currentPaymentRequest, setCurrentPaymentRequest] = useState(null);
     const [editedAmount, setEditedAmount] = useState('');
@@ -209,10 +328,10 @@ const PaymentRequests = () => {
                 id: historyRef.key
             });
 
-            // Save to Artist Payments Node (For Artist Dashboard History)
+            // Save to Payments Node (For Artist Dashboard History)
             const sanitizedEmail = currentPaymentRequest.emailKey; // Already sanitized in object
             const paymentKey = `${currentPaymentRequest.songKey}_${Date.now()}`;
-            const artistPaymentRef = ref(database, `artist/${sanitizedEmail}/payments/${paymentKey}`);
+            const artistPaymentRef = ref(database, `payments/${sanitizedEmail}/${paymentKey}`);
 
             await set(artistPaymentRef, {
                 ...paymentData,
@@ -467,6 +586,20 @@ const PaymentRequests = () => {
                         <div className="stat-label-new">PAYMENT HISTORY</div>
                         <div className="card-expand-icon">
                             {activeCard === 'payment-history' ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+                        </div>
+                    </div>
+
+                    <div
+                        className={`stat-card-horizontal glass-card clickable ${activeCard === 'artist-payment' ? 'active' : ''}`}
+                        onClick={() => handleCardClick('artist-payment')}
+                    >
+                        <div className="icon-circle pink">
+                            <DollarSign size={24} />
+                        </div>
+                        <div className="stat-amount pink">Pay</div>
+                        <div className="stat-label-new">ARTIST PAYMENT</div>
+                        <div className="card-expand-icon">
+                            {activeCard === 'artist-payment' ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
                         </div>
                     </div>
 
@@ -1203,6 +1336,94 @@ const PaymentRequests = () => {
                         )}
                     </div>
                 )}
+
+                {/* Artist Payment Section */}
+                {activeCard === 'artist-payment' && (
+                    <div className="card-details glass-card-elevated">
+                        <h3>Make Artist Payment</h3>
+
+                        <form onSubmit={handleArtistPaymentSubmit}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '1.5rem' }}>
+                                {/* Artist Dropdown */}
+                                <div className="form-group-new">
+                                    <label className="form-label-new">SELECT ARTIST *</label>
+                                    <select
+                                        className="form-input-new"
+                                        value={selectedArtist}
+                                        onChange={(e) => setSelectedArtist(e.target.value)}
+                                        onFocus={fetchArtists}
+                                        required
+                                    >
+                                        <option value="">Choose Artist</option>
+                                        {artistsList.map(artist => (
+                                            <option key={artist.email} value={artist.email}>
+                                                {artist.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                {/* Month Selector */}
+                                <div className="form-group-new">
+                                    <label className="form-label-new">PAYMENT MONTH *</label>
+                                    <input
+                                        type="month"
+                                        className="form-input-new"
+                                        value={paymentMonth}
+                                        onChange={(e) => setPaymentMonth(e.target.value)}
+                                        required
+                                    />
+                                </div>
+
+                                {/* Payment Amount */}
+                                <div className="form-group-new">
+                                    <label className="form-label-new">PAYMENT AMOUNT (₹) *</label>
+                                    <input
+                                        type="number"
+                                        className="form-input-new"
+                                        placeholder="Enter amount"
+                                        value={bulkPaymentAmount}
+                                        onChange={(e) => setBulkPaymentAmount(e.target.value)}
+                                        min="0"
+                                        step="0.01"
+                                        required
+                                    />
+                                </div>
+
+                                {/* CSV Upload */}
+                                <div className="form-group-new">
+                                    <label className="form-label-new">UPLOAD CSV (OPTIONAL)</label>
+                                    <input
+                                        type="file"
+                                        className="form-input-new"
+                                        accept=".csv"
+                                        onChange={(e) => setCsvFile(e.target.files[0])}
+                                        style={{ padding: '0.75rem' }}
+                                    />
+                                </div>
+                            </div>
+
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary"
+                                    onClick={() => {
+                                        setSelectedArtist('');
+                                        setPaymentMonth('');
+                                        setBulkPaymentAmount('');
+                                        setCsvFile(null);
+                                    }}
+                                >
+                                    Clear
+                                </button>
+                                <button type="submit" className="btn btn-primary" style={{ background: '#EC4899', borderColor: '#EC4899' }}>
+                                    <DollarSign size={16} />
+                                    Submit Payment
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                )}
             </main>
 
             {/* Payment Confirmation Modal */}
@@ -1593,7 +1814,7 @@ const PaymentRequests = () => {
             <style>{`
                 .stats-grid-horizontal {
                     display: grid;
-                    grid-template-columns: repeat(4, 1fr);
+                    grid-template-columns: repeat(5, 1fr);
                     gap: 1.5rem;
                     margin-bottom: 2rem;
                 }
@@ -1660,6 +1881,11 @@ const PaymentRequests = () => {
                     color: #A855F7;
                 }
 
+                .icon-circle.pink {
+                    background: rgba(236, 72, 153, 0.2);
+                    color: #EC4899;
+                }
+
                 .stat-amount {
                     font-size: 2rem;
                     font-weight: 700;
@@ -1681,6 +1907,10 @@ const PaymentRequests = () => {
 
                 .stat-amount.purple {
                     color: #A855F7;
+                }
+
+                .stat-amount.pink {
+                    color: #EC4899;
                 }
 
                 .stat-label-new {

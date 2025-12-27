@@ -46,7 +46,7 @@ const Navbar = () => {
     window.addEventListener('hashchange', updateHash);
 
     // Intersection Observer for sections
-    const sectionIds = ['home', 'services', 'about', 'distribution-platforms', 'contact'];
+    const sectionIds = ['home', 'services', 'pricing', 'about', 'distribution-platforms', 'contact'];
     const options = {
       root: null,
       rootMargin: '-20% 0px -60% 0px',
@@ -135,6 +135,14 @@ const Navbar = () => {
 
           <button
             type="button"
+            onClick={() => scrollToSection('#pricing')}
+            className={`vgm-navbar-link ${(isActive('#pricing') || location.pathname === '/pricing') ? 'active' : ''} text-xs md:text-sm font-semibold tracking-[0.18em] uppercase bg-transparent border-0`}
+          >
+            Pricing
+          </button>
+
+          <button
+            type="button"
             onClick={() => scrollToSection('#about')}
             className={`vgm-navbar-link ${(isActive('#about') || location.pathname === '/about') ? 'active' : ''} text-xs md:text-sm font-semibold tracking-[0.18em] uppercase bg-transparent border-0`}
           >
@@ -216,6 +224,17 @@ const Navbar = () => {
                 </button>
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={() => {
+                scrollToSection('#pricing');
+                setIsOpen(false);
+              }}
+              className={`vgm-navbar-mobile-link ${isActive('#pricing') ? 'active' : ''}`}
+            >
+              Pricing
+            </button>
 
             <button
               type="button"
