@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Sidebar from '../../components/Sidebar';
 import { ToastContainer, useToast } from '../../components/Toast';
-import { DollarSign, Check, X, Clock, User, Music, ChevronDown, ChevronUp, Search, Eye } from 'lucide-react';
-import { database } from '../../firebase';
+import { DollarSign, Check, X, Clock, User, Music, ChevronDown, ChevronUp, Search, Eye, FileDown } from 'lucide-react';
+import { database, storage } from '../../firebase';
 import { ref, get, update, set, push, onValue } from 'firebase/database';
+import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 const PaymentRequests = () => {
     const { toasts, showToast, removeToast } = useToast();
@@ -45,6 +46,8 @@ const PaymentRequests = () => {
     const [paymentMonth, setPaymentMonth] = useState('');
     const [bulkPaymentAmount, setBulkPaymentAmount] = useState('');
     const [csvFile, setCsvFile] = useState(null);
+    const csvFileInputRef = useRef(null); // Ref to reset file input
+
 
 
     const filterByMonth = (list, dateKey) => {
@@ -70,9 +73,11 @@ const PaymentRequests = () => {
 
     useEffect(() => {
         const paymentsRef = ref(database, 'paymentRequests');
-        const unsubscribe = onValue(paymentsRef, (snapshot) => {
+        const unsubscribe = onValue(paymentsRef, async (snapshot) => {
+            const allRequests = [];
+
+            // Fetch from paymentRequests (artist requested payments)
             if (snapshot.exists()) {
-                const allRequests = [];
                 snapshot.forEach(artistChild => {
                     const artistEmailKey = artistChild.key;
                     artistChild.forEach(songChild => {
@@ -80,18 +85,44 @@ const PaymentRequests = () => {
                             id: `${artistEmailKey}/${songChild.key}`,
                             emailKey: artistEmailKey,
                             songKey: songChild.key,
+                            source: 'paymentRequests', // Track source
                             ...songChild.val()
                         };
                         allRequests.push(request);
                     });
                 });
-
-                // Sort by date (newest first)
-                allRequests.sort((a, b) => new Date(b.requestedAt) - new Date(a.requestedAt));
-                setRequests(allRequests);
-            } else {
-                setRequests([]);
             }
+
+            // Also fetch from payments (admin-initiated payments to artists)
+            try {
+                const paymentsDBRef = ref(database, 'payments');
+                const paymentsSnapshot = await get(paymentsDBRef);
+
+                if (paymentsSnapshot.exists()) {
+                    paymentsSnapshot.forEach(artistChild => {
+                        const artistEmailKey = artistChild.key;
+                        artistChild.forEach(paymentChild => {
+                            const payment = paymentChild.val();
+                            // Only include admin-initiated payments
+                            if (payment.initiatedBy === 'Admin') {
+                                allRequests.push({
+                                    id: `${artistEmailKey}/${paymentChild.key}`,
+                                    emailKey: artistEmailKey,
+                                    songKey: paymentChild.key,
+                                    source: 'payments', // Track source
+                                    ...payment
+                                });
+                            }
+                        });
+                    });
+                }
+            } catch (error) {
+                console.error('Error fetching admin payments:', error);
+            }
+
+            // Sort by date (newest first)
+            allRequests.sort((a, b) => new Date(b.requestedAt) - new Date(a.requestedAt));
+            setRequests(allRequests);
             setLoading(false);
         });
 
@@ -125,14 +156,20 @@ const PaymentRequests = () => {
 
     const fetchPaymentHistory = async () => {
         try {
+            console.log('🔍 Fetching payment history...');
             const paymentsRef = ref(database, 'paymentHistory');
             const paymentsSnapshot = await get(paymentsRef);
+
+            console.log('📊 Payment snapshot exists:', paymentsSnapshot.exists());
 
             if (paymentsSnapshot.exists()) {
                 const allPayments = [];
                 paymentsSnapshot.forEach(child => {
                     allPayments.push({ id: child.key, ...child.val() });
                 });
+                console.log('💰 Total payments found:', allPayments.length);
+                console.log('📋 Payment data:', allPayments);
+
                 allPayments.sort((a, b) => new Date(b.paidAt) - new Date(a.paidAt));
                 setPaymentHistory(allPayments);
 
@@ -153,10 +190,16 @@ const PaymentRequests = () => {
                     );
                 });
 
+                console.log('👥 Grouped payments:', grouped);
+                console.log('📊 Number of artists:', Object.keys(grouped).length);
                 setGroupedPaymentHistory(grouped);
+            } else {
+                console.log('⚠️ No payment history found in database');
+                setPaymentHistory([]);
+                setGroupedPaymentHistory({});
             }
         } catch (error) {
-            console.error('Error fetching payment history:', error);
+            console.error('❌ Error fetching payment history:', error);
         }
     };
 
@@ -243,28 +286,76 @@ const PaymentRequests = () => {
         }
 
         try {
+            console.log('💳 Starting payment submission...');
             const emailKey = selectedArtist.replace(/\./g, '_');
             const paymentKey = `${Date.now()}`;
 
-            await set(ref(database, `payments/${emailKey}/${paymentKey}`), {
+            // Find artist name from the artistsList
+            const selectedArtistData = artistsList.find(a => a.email === selectedArtist);
+            const artistName = selectedArtistData ? selectedArtistData.name : selectedArtist.split('@')[0];
+
+            console.log('👤 Artist:', artistName, '| Email:', selectedArtist);
+            console.log('💰 Amount:', bulkPaymentAmount, '| Month:', paymentMonth);
+
+            // Upload CSV file to Firebase Storage if provided
+            let csvFileURL = null;
+            let csvFileName = null;
+
+            if (csvFile) {
+                try {
+                    console.log('📤 Uploading CSV file to Firebase Storage...');
+                    const fileRef = storageRef(storage, `payment_csvs/${emailKey}/${paymentKey}_${csvFile.name}`);
+                    await uploadBytes(fileRef, csvFile);
+                    csvFileURL = await getDownloadURL(fileRef);
+                    csvFileName = csvFile.name;
+                    console.log('✅ CSV uploaded successfully:', csvFileName);
+                } catch (error) {
+                    console.error('❌ Error uploading CSV:', error);
+                    showToast('Payment saved but CSV upload failed', 'warning');
+                }
+            }
+
+            const paymentData = {
                 amount: parseFloat(bulkPaymentAmount),
                 month: paymentMonth,
                 songTitle: `Payment - ${paymentMonth}`, // Display in earnings table
                 requestedAt: new Date().toISOString(),
-                status: 'pending',
+                status: 'pending', // Artist needs to accept
                 paymentMode: 'Bank Transfer',
                 initiatedBy: 'Admin',
-                csvFile: csvFile ? csvFile.name : null,
-                artistEmail: selectedArtist
-            });
+                csvFile: csvFileName,
+                csvFileURL: csvFileURL, // Download URL for artist
+                artistEmail: selectedArtist,
+                artistName: artistName,
+                emailKey: emailKey
+            };
 
-            showToast('Payment Successful!', 'success');
+            console.log('📦 Payment Data:', paymentData);
+
+            // Save to payments node (for artist dashboard)
+            console.log('💾 Saving to payments node...');
+            await set(ref(database, `payments/${emailKey}/${paymentKey}`), paymentData);
+            console.log('✅ Saved to payments node');
+
+            // Don't save to paymentHistory yet - wait for artist to accept
+            // paymentHistory will be updated when artist accepts the payment
+
+            showToast('Payment sent to artist! Waiting for acceptance.', 'success');
             setSelectedArtist('');
             setPaymentMonth('');
             setBulkPaymentAmount('');
             setCsvFile(null);
+
+            // Reset file input field
+            if (csvFileInputRef.current) {
+                csvFileInputRef.current.value = '';
+            }
+
+            // Refresh data
+            console.log('🔄 Refreshing data...');
+            await fetchPaymentHistory();
         } catch (error) {
-            console.error('Error processing payment:', error);
+            console.error('❌ Error processing payment:', error);
             showToast('Payment Failed', 'error');
         }
     };
@@ -470,6 +561,121 @@ const PaymentRequests = () => {
         setSearchResults([]);
     };
 
+    const clearAllPendingRequests = async () => {
+        console.log('🎯 Clear All button clicked!');
+
+        if (!confirm('⚠️ Are you sure you want to DELETE ALL pending payment requests? This action cannot be undone!')) {
+            console.log('❌ User cancelled - First confirmation');
+            return;
+        }
+
+        if (!confirm('🚨 FINAL WARNING: This will permanently delete ALL pending requests. Continue?')) {
+            console.log('❌ User cancelled - Second confirmation');
+            return;
+        }
+
+        try {
+            console.log('🗑️ Starting to clear all pending requests...');
+            console.log('📡 Fetching from Firebase...');
+
+            const paymentsRef = ref(database, 'paymentRequests');
+            const snapshot = await get(paymentsRef);
+
+            console.log('📊 Snapshot received, exists:', snapshot.exists());
+
+            if (!snapshot.exists()) {
+                console.log('⚠️ No payment requests found');
+                showToast('No pending requests to clear', 'info');
+                return;
+            }
+
+            let totalRequests = 0;
+            let pendingCount = 0;
+            let deletedCount = 0;
+            const deletePromises = [];
+
+            // Count all requests
+            snapshot.forEach(artistChild => {
+                artistChild.forEach(songChild => {
+                    totalRequests++;
+                });
+            });
+
+            console.log(`📊 Total requests in database: ${totalRequests}`);
+
+            snapshot.forEach(artistChild => {
+                const artistEmailKey = artistChild.key;
+                artistChild.forEach(songChild => {
+                    const request = songChild.val();
+                    const path = `${artistEmailKey}/${songChild.key}`;
+
+                    console.log(`🔍 Checking ${path} - Status: ${request.status}`);
+
+                    if (request.status === 'pending') {
+                        pendingCount++;
+                        console.log(`✅ Found pending request #${pendingCount}: ${path}`);
+                        console.log(`   Artist: ${request.artistName}, Song: ${request.songTitle}, Amount: ₹${request.amount}`);
+
+                        const requestRef = ref(database, `paymentRequests/${artistEmailKey}/${songChild.key}`);
+                        deletePromises.push(
+                            set(requestRef, null).then(() => {
+                                deletedCount++;
+                                console.log(`✅ Deleted ${deletedCount}/${pendingCount}: ${path}`);
+                            }).catch(err => {
+                                console.error(`❌ Failed to delete ${path}:`, err);
+                            })
+                        );
+                    }
+                });
+            });
+
+            console.log(`\n📊 Summary before deletion:`);
+            console.log(`   Total requests: ${totalRequests}`);
+            console.log(`   Pending to delete: ${pendingCount}`);
+            console.log(`   Delete operations queued: ${deletePromises.length}`);
+
+            if (deletePromises.length === 0) {
+                console.log('ℹ️ No pending requests found to delete');
+                showToast('No pending requests found', 'info');
+                return;
+            }
+
+            console.log(`⏳ Executing ${deletePromises.length} delete operations...`);
+            await Promise.all(deletePromises);
+
+            console.log(`\n🎉 Deletion complete!`);
+            console.log(`   Successfully deleted: ${deletedCount} requests`);
+
+            showToast(`Successfully deleted ${deletedCount} pending payment requests!`, 'success');
+
+            // Refresh the requests list
+            console.log('🔄 Refreshing data...');
+            const updatedSnapshot = await get(paymentsRef);
+            if (updatedSnapshot.exists()) {
+                const allRequests = [];
+                updatedSnapshot.forEach(artistChild => {
+                    const artistEmailKey = artistChild.key;
+                    artistChild.forEach(songChild => {
+                        const request = {
+                            id: `${artistEmailKey}/${songChild.key}`,
+                            emailKey: artistEmailKey,
+                            songKey: songChild.key,
+                            ...songChild.val()
+                        };
+                        allRequests.push(request);
+                    });
+                });
+                allRequests.sort((a, b) => new Date(b.requestedAt) - new Date(a.requestedAt));
+                setRequests(allRequests);
+            } else {
+                setRequests([]);
+            }
+        } catch (error) {
+            console.error('❌ Error clearing pending requests:', error);
+            showToast('Failed to clear pending requests', 'error');
+        }
+    };
+
     const handleCardClick = (cardName) => {
         if (activeCard === cardName) {
             // Double click - close
@@ -540,7 +746,10 @@ const PaymentRequests = () => {
                         </div>
                         <div style={{ flex: 1 }}>
                             <div className="stat-amount orange">{stats.pending}</div>
-                            <div className="stat-label-new">PENDING REQUESTS</div>
+                            <div className="stat-label-new">PENDING (Not Accepted)</div>
+                            <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.5)', marginTop: '4px' }}>
+                                ₹{stats.pendingAmount.toLocaleString()}
+                            </div>
                         </div>
                         <div className="card-expand-icon">
                             {activeCard === 'pending' ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
@@ -555,7 +764,7 @@ const PaymentRequests = () => {
                             <Check size={24} />
                         </div>
                         <div className="stat-amount blue">₹{stats.paidAmount.toLocaleString()}</div>
-                        <div className="stat-label-new">PAID AMOUNT</div>
+                        <div className="stat-label-new">PAID (Accepted by Artist)</div>
                         <div className="card-expand-icon">
                             {activeCard === 'paid' ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
                         </div>
@@ -788,49 +997,81 @@ const PaymentRequests = () => {
                     <div className="card-details glass-card-elevated">
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
                             <h3>Pending Payment Requests</h3>
-                            <div className="filter-group" style={{ display: 'flex', gap: '0.75rem' }}>
-                                <button
-                                    onClick={() => setFilter('all')}
-                                    className={`filter-btn ${filter === 'all' ? 'active' : ''}`}
-                                    style={{
-                                        padding: '6px 16px',
-                                        borderRadius: '20px',
-                                        border: filter === 'all' ? '1px solid var(--color-primary)' : '1px solid rgba(255,255,255,0.1)',
-                                        background: filter === 'all' ? 'var(--color-primary)' : 'rgba(255,255,255,0.05)',
-                                        color: 'white',
-                                        cursor: 'pointer'
-                                    }}
-                                >
-                                    All
-                                </button>
-                                <button
-                                    onClick={() => setFilter('pending')}
-                                    className={`filter-btn ${filter === 'pending' ? 'active' : ''}`}
-                                    style={{
-                                        padding: '6px 16px',
-                                        borderRadius: '20px',
-                                        border: filter === 'pending' ? '1px solid var(--color-primary)' : '1px solid rgba(255,255,255,0.1)',
-                                        background: filter === 'pending' ? 'var(--color-primary)' : 'rgba(255,255,255,0.05)',
-                                        color: 'white',
-                                        cursor: 'pointer'
-                                    }}
-                                >
-                                    Pending
-                                </button>
-                                <button
-                                    onClick={() => setFilter('completed')}
-                                    className={`filter-btn ${filter === 'completed' ? 'active' : ''}`}
-                                    style={{
-                                        padding: '6px 16px',
-                                        borderRadius: '20px',
-                                        border: filter === 'completed' ? '1px solid var(--color-primary)' : '1px solid rgba(255,255,255,0.1)',
-                                        background: filter === 'completed' ? 'var(--color-primary)' : 'rgba(255,255,255,0.05)',
-                                        color: 'white',
-                                        cursor: 'pointer'
-                                    }}
-                                >
-                                    Completed
-                                </button>
+                            <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                                <div className="filter-group" style={{ display: 'flex', gap: '0.75rem' }}>
+                                    <button
+                                        onClick={() => setFilter('all')}
+                                        className={`filter-btn ${filter === 'all' ? 'active' : ''}`}
+                                        style={{
+                                            padding: '6px 16px',
+                                            borderRadius: '20px',
+                                            border: filter === 'all' ? '1px solid var(--color-primary)' : '1px solid rgba(255,255,255,0.1)',
+                                            background: filter === 'all' ? 'var(--color-primary)' : 'rgba(255,255,255,0.05)',
+                                            color: 'white',
+                                            cursor: 'pointer'
+                                        }}
+                                    >
+                                        All
+                                    </button>
+                                    <button
+                                        onClick={() => setFilter('pending')}
+                                        className={`filter-btn ${filter === 'pending' ? 'active' : ''}`}
+                                        style={{
+                                            padding: '6px 16px',
+                                            borderRadius: '20px',
+                                            border: filter === 'pending' ? '1px solid var(--color-primary)' : '1px solid rgba(255,255,255,0.1)',
+                                            background: filter === 'pending' ? 'var(--color-primary)' : 'rgba(255,255,255,0.05)',
+                                            color: 'white',
+                                            cursor: 'pointer'
+                                        }}
+                                    >
+                                        Pending
+                                    </button>
+                                    <button
+                                        onClick={() => setFilter('completed')}
+                                        className={`filter-btn ${filter === 'completed' ? 'active' : ''}`}
+                                        style={{
+                                            padding: '6px 16px',
+                                            borderRadius: '20px',
+                                            border: filter === 'completed' ? '1px solid var(--color-primary)' : '1px solid rgba(255,255,255,0.1)',
+                                            background: filter === 'completed' ? 'var(--color-primary)' : 'rgba(255,255,255,0.05)',
+                                            color: 'white',
+                                            cursor: 'pointer'
+                                        }}
+                                    >
+                                        Completed
+                                    </button>
+                                </div>
+                                {pendingRequests.length > 0 && (
+                                    <button
+                                        onClick={clearAllPendingRequests}
+                                        style={{
+                                            padding: '8px 20px',
+                                            borderRadius: '8px',
+                                            border: '1px solid rgba(239, 68, 68, 0.5)',
+                                            background: 'rgba(239, 68, 68, 0.1)',
+                                            color: '#EF4444',
+                                            cursor: 'pointer',
+                                            fontSize: '0.875rem',
+                                            fontWeight: '600',
+                                            transition: 'all 0.2s ease',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '0.5rem'
+                                        }}
+                                        onMouseEnter={(e) => {
+                                            e.target.style.background = 'rgba(239, 68, 68, 0.2)';
+                                            e.target.style.borderColor = 'rgba(239, 68, 68, 0.8)';
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.target.style.background = 'rgba(239, 68, 68, 0.1)';
+                                            e.target.style.borderColor = 'rgba(239, 68, 68, 0.5)';
+                                        }}
+                                    >
+                                        <X size={16} />
+                                        Clear All Pending ({pendingRequests.length})
+                                    </button>
+                                )}
                             </div>
                         </div>
 
@@ -1092,13 +1333,12 @@ const PaymentRequests = () => {
                                         <th>Paid To (Artist)</th>
                                         <th>Amount</th>
                                         <th>Payment Mode</th>
-                                        <th>Status</th>
                                         <th>Action</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {Object.keys(filteredGroupedHistory).length === 0 ? (
-                                        <tr><td colSpan="6" style={{ textAlign: 'center' }}>No payment history</td></tr>
+                                        <tr><td colSpan="5" style={{ textAlign: 'center' }}>No payment history</td></tr>
                                     ) : Object.keys(filteredGroupedHistory).map(emailKey => {
                                         const artistPayments = filteredGroupedHistory[emailKey];
                                         const latestPayment = artistPayments[0];
@@ -1167,9 +1407,6 @@ const PaymentRequests = () => {
                                                         <span className="badge badge-info">
                                                             {latestPayment.paymentMode || 'Bank Transfer'}
                                                         </span>
-                                                    </td>
-                                                    <td>
-                                                        <span className="badge badge-success">Paid</span>
                                                     </td>
                                                     <td>
                                                         <button
@@ -1394,6 +1631,7 @@ const PaymentRequests = () => {
                                 <div className="form-group-new">
                                     <label className="form-label-new">UPLOAD CSV (OPTIONAL)</label>
                                     <input
+                                        ref={csvFileInputRef}
                                         type="file"
                                         className="form-input-new"
                                         accept=".csv"

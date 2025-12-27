@@ -164,6 +164,35 @@ const Navbar = () => {
           >
             Contact Us
           </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/login')}
+            className="vgm-navbar-signin-btn"
+            style={{
+              padding: '0.625rem 1.5rem',
+              background: 'linear-gradient(135deg, rgb(212, 76, 187) 0%, rgb(233, 30, 99) 100%)',
+              color: 'white',
+              borderRadius: '8px',
+              fontWeight: '600',
+              fontSize: '0.875rem',
+              letterSpacing: '0.05em',
+              border: 'none',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+              textTransform: 'uppercase'
+            }}
+            onMouseEnter={(e) => {
+              e.target.style.transform = 'translateY(-2px)';
+              e.target.style.boxShadow = '0 4px 12px rgba(212, 76, 187, 0.4)';
+            }}
+            onMouseLeave={(e) => {
+              e.target.style.transform = 'translateY(0)';
+              e.target.style.boxShadow = 'none';
+            }}
+          >
+            Sign In
+          </button>
         </nav>
 
         <button
@@ -267,6 +296,31 @@ const Navbar = () => {
               className={`vgm-navbar-mobile-link ${isActive('#contact') ? 'active' : ''}`}
             >
               Contact Us
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                navigate('/login');
+                setIsOpen(false);
+              }}
+              className="vgm-navbar-mobile-signin-btn"
+              style={{
+                marginTop: '1rem',
+                padding: '0.875rem 1.5rem',
+                background: 'linear-gradient(135deg, rgb(212, 76, 187) 0%, rgb(233, 30, 99) 100%)',
+                color: 'white',
+                borderRadius: '8px',
+                fontWeight: '600',
+                fontSize: '0.9375rem',
+                letterSpacing: '0.05em',
+                border: 'none',
+                cursor: 'pointer',
+                textAlign: 'center',
+                textTransform: 'uppercase'
+              }}
+            >
+              Sign In
             </button>
           </nav>
         </div>

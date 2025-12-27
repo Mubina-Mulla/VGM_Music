@@ -298,28 +298,17 @@ const Earnings = () => {
         // Get filtered payment requests based on selected month
         const filteredPayments = getFilteredPayments();
 
-        // Filter approved songs that have payment requests in the selected month
-        const filteredSongs = approvedSongs.filter(song => {
-            const request = filteredPayments.find(r => r.songId === song.id);
-            const matchesSearch = song.title.toLowerCase().includes(searchTerm.toLowerCase());
-            const matchesStatus = statusFilter === 'all' ||
-                (statusFilter === 'pending' && request?.status === 'pending') ||
-                (statusFilter === 'paid' && request?.status === 'paid');
-
-            // If there's a date filter, only show songs with requests in that month
-            if (selectedDate && !request) return false;
-
-            return matchesSearch && matchesStatus;
-        });
+        // Use payment requests directly - they already contain the data we need
+        const dataToExport = selectedDate ? filteredPayments : paymentRequests;
 
         const headers = ['Song Title', 'Requested Amount', 'Request Date', 'Status'];
-        const rows = filteredSongs.map(song => {
-            const request = paymentRequests.find(r => r.songId === song.id);
+        const rows = dataToExport.map(request => {
+            const song = approvedSongs.find(s => s.id === request.songId);
             return [
-                `"${song.title || ''}"`,
+                `"${song?.title || request.songId || ''}"`,
                 request?.amount || 0,
                 request?.requestedAt ? new Date(request.requestedAt).toLocaleDateString() : 'N/A',
-                request?.status || 'Available'
+                request.status || 'PENDING'
             ];
         });
         const csv = [headers.join(','), ...rows.map(row => row.join(','))];
@@ -427,11 +416,11 @@ const Earnings = () => {
         <div class="parties">
             <div class="party">
                 <h3>Bill From:</h3>
-                <div class="party-name">VGM Music Platform</div>
+                <div class="party-name">Loksetu Music Platform</div>
                 <div class="party-details">
                     Music Distribution Platform<br>
-                    support@vgmmusic.com<br>
-                    +91 1234567890
+                    Loksetumedia@gmail.com<br>
+                    7020650501
                 </div>
             </div>
             <div class="party">
@@ -470,7 +459,7 @@ const Earnings = () => {
             <p><strong>Payment Status:</strong> ${request.status === 'paid' ? 'PAID' : 'PENDING'}</p>
             ${request.paidBy ? `<p><strong>Processed By:</strong> ${request.paidBy}</p>` : ''}
             ${request.note ? `<p><strong>Note:</strong> ${request.note}</p>` : ''}
-            <p style="margin-top: 20px;"><strong>Thank you for using VGM Music Platform!</strong></p>
+            <p style="margin-top: 20px;"><strong>Thank you for using Loksetu Music Platform!</strong></p>
         </div>
     </div>
 </body>
@@ -525,23 +514,22 @@ button:hover { background: #45a049; }
 <div class="header">
 <div class="company">
 <div class="info-label">BILL FROM:</div>
-<div><strong>VGM Music Platform</strong></div>
+<div><strong>Loksetu Music Platform</strong></div>
 <div>Music Distribution Platform</div>
-<div>support@vgmmusic.com</div>
-<div>+91 1234567890</div>
+<div>Loksetumedia@gmail.com</div>
+<div>7020650501</div>
 </div>
 <div class="customer">
 <div class="info-label">BILL TO:</div>
 <div><strong>${user.displayName || user.email}</strong></div>
-<div>${user.email}</div>
-<div>Artist ID: ${payment.artistId || user.uid}</div>
+${user.displayName ? `<div>${user.email}</div>` : ''}
 </div>
 </div>
 <table>
 <tr><th>Date</th><th>Description</th><th>Amount</th></tr>
 <tr>
 <td>${payment.requestedAt ? new Date(payment.requestedAt).toLocaleDateString() : new Date().toLocaleDateString()}</td>
-<td>Payment for ${payment.songTitle || payment.month || 'Services'}</td>
+<td>Payment for ${payment.month ? new Date(payment.month + '-01').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : payment.songTitle || 'Services'}</td>
 <td>₹${(payment.amount || 0).toLocaleString()}</td>
 </tr>
 <tr class="total-row">
@@ -555,7 +543,7 @@ button:hover { background: #45a049; }
 <div><strong>Processed By:</strong> ${payment.initiatedBy || 'Admin'}</div>
 ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
 </div>
-<div class="thank-you">Thank you for using VGM Music Platform!</div>
+<div class="thank-you">Thank you for using Loksetu Music Platform!</div>
 <div class="buttons">
 <button onclick="window.print()">📥 Download PDF</button>
 <button onclick="window.print()">🖨️ Print</button>
@@ -688,7 +676,7 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                 {viewMode === 'requests' && (
                     <div className="content-section glass-card-elevated">
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
-                            <h2 className="section-title" style={{ margin: 0 }}>Approved Songs - Request Payment</h2>
+                            <h2 className="section-title" style={{ margin: 0 }}>Payment</h2>
 
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                                 {/* Date Picker */}
@@ -844,21 +832,29 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                                     {paymentRequests.filter(p => {
                                         if (p.songId) return false; // Skip song payments
 
-                                        // Filter by month if selected
+                                        // Status filter
+                                        const matchesStatus = statusFilter === 'all' ||
+                                            (statusFilter === 'pending' && p.status === 'pending') ||
+                                            (statusFilter === 'paid' && p.status === 'paid');
+
+                                        // Month filter
+                                        let matchesMonth = true;
                                         if (selectedDate) {
                                             // p.month is usually "YYYY-MM"
-                                            if (p.month === selectedDate) return true;
-
-                                            // Fallback to requestedAt if month field missing
-                                            if (p.requestedAt) {
+                                            if (p.month === selectedDate) {
+                                                matchesMonth = true;
+                                            } else if (p.requestedAt) {
+                                                // Fallback to requestedAt if month field missing
                                                 const paymentDate = new Date(p.requestedAt);
                                                 const [year, month] = selectedDate.split('-');
-                                                return paymentDate.getFullYear() === parseInt(year) &&
+                                                matchesMonth = paymentDate.getFullYear() === parseInt(year) &&
                                                     paymentDate.getMonth() === parseInt(month) - 1;
+                                            } else {
+                                                matchesMonth = false;
                                             }
-                                            return false;
                                         }
-                                        return true;
+
+                                        return matchesStatus && matchesMonth;
                                     }).map((payment, idx) => (
                                         <tr key={`admin-${idx}`}>
                                             <td>
@@ -900,11 +896,27 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                                                     </button>
                                                 )}
                                                 {(payment.status === 'paid' || payment.status === 'accepted') && (
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                                                         <span style={{ color: 'var(--color-success)' }}>✓ Completed</span>
                                                         <button className="btn btn-sm btn-info" onClick={() => generateInvoice(payment)}>
                                                             <FileDown size={16} /> Invoice
                                                         </button>
+                                                        {payment.csvFileURL && (
+                                                            <a
+                                                                href={payment.csvFileURL}
+                                                                download={payment.csvFile || 'payment_details.csv'}
+                                                                className="btn btn-sm btn-secondary"
+                                                                title="Download Payment File"
+                                                                style={{
+                                                                    display: 'inline-flex',
+                                                                    alignItems: 'center',
+                                                                    gap: '6px',
+                                                                    textDecoration: 'none'
+                                                                }}
+                                                            >
+                                                                <FileDown size={16} /> File
+                                                            </a>
+                                                        )}
                                                     </div>
                                                 )}
                                             </td>
@@ -943,36 +955,6 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                                     Completed
                                 </button>
 
-                                {/* Date Picker */}
-                                <input
-                                    type="month"
-                                    value={selectedDate}
-                                    onChange={(e) => {
-                                        setSelectedDate(e.target.value);
-                                        setDateFilterType('custom');
-                                    }}
-                                    style={{
-                                        padding: '0.75rem 1.25rem',
-                                        background: 'rgba(255, 255, 255, 0.05)',
-                                        border: '2px solid rgba(168, 85, 247, 0.3)',
-                                        borderRadius: 'var(--radius-lg)',
-                                        color: selectedDate ? 'var(--color-text-primary)' : 'rgba(255, 255, 255, 0.5)',
-                                        fontSize: '0.875rem',
-                                        fontWeight: '500',
-                                        cursor: 'pointer',
-                                        minWidth: '200px',
-                                        transition: 'all 0.2s ease'
-                                    }}
-                                    onMouseEnter={(e) => {
-                                        e.target.style.borderColor = 'rgba(168, 85, 247, 0.5)';
-                                        e.target.style.background = 'rgba(255, 255, 255, 0.08)';
-                                    }}
-                                    onMouseLeave={(e) => {
-                                        e.target.style.borderColor = 'rgba(168, 85, 247, 0.3)';
-                                        e.target.style.background = 'rgba(255, 255, 255, 0.05)';
-                                    }}
-                                />
-
                                 {/* Export Buttons */}
                                 <button className="btn-export" onClick={exportPaymentHistory}>
                                     <FileDown size={16} />
@@ -990,6 +972,7 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                                         <th>Amount</th>
                                         <th>Payment Mode</th>
                                         <th>Status</th>
+                                        <th>File</th>
                                         <th>Action</th>
                                     </tr>
                                 </thead>
@@ -1018,7 +1001,7 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
 
                                         return matchesSearch && matchesStatus;
                                     }).length === 0 ? (
-                                        <tr><td colSpan="6" style={{ textAlign: 'center' }}>
+                                        <tr><td colSpan="7" style={{ textAlign: 'center' }}>
                                             {searchTerm ? 'No payment history matching search' : 'No payment history'}
                                         </td></tr>
                                     ) : Object.keys(groupedPayments)
@@ -1103,6 +1086,27 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                                                             )}
                                                         </td>
                                                         <td>
+                                                            {latestPayment.csvFileURL ? (
+                                                                <a
+                                                                    href={latestPayment.csvFileURL}
+                                                                    download={latestPayment.csvFile || 'payment_details.csv'}
+                                                                    className="btn btn-sm btn-info"
+                                                                    title="Download CSV"
+                                                                    style={{
+                                                                        display: 'inline-flex',
+                                                                        alignItems: 'center',
+                                                                        gap: '6px',
+                                                                        textDecoration: 'none'
+                                                                    }}
+                                                                >
+                                                                    <FileDown size={14} />
+                                                                    CSV
+                                                                </a>
+                                                            ) : (
+                                                                <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: '0.875rem' }}>—</span>
+                                                            )}
+                                                        </td>
+                                                        <td>
                                                             {latestPayment.status === 'paid' && (
                                                                 <button
                                                                     className="btn btn-sm btn-secondary"
@@ -1143,6 +1147,28 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                                                                     <span className="badge badge-success">Paid</span>
                                                                 ) : (
                                                                     <span className="badge badge-warning">Pending</span>
+                                                                )}
+                                                            </td>
+                                                            <td>
+                                                                {payment.csvFileURL ? (
+                                                                    <a
+                                                                        href={payment.csvFileURL}
+                                                                        download={payment.csvFile || 'payment_details.csv'}
+                                                                        className="btn btn-sm btn-info"
+                                                                        title="Download CSV"
+                                                                        style={{
+                                                                            display: 'inline-flex',
+                                                                            alignItems: 'center',
+                                                                            gap: '6px',
+                                                                            textDecoration: 'none',
+                                                                            fontSize: '0.8rem'
+                                                                        }}
+                                                                    >
+                                                                        <FileDown size={12} />
+                                                                        CSV
+                                                                    </a>
+                                                                ) : (
+                                                                    <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: '0.875rem' }}>—</span>
                                                                 )}
                                                             </td>
                                                             <td>

@@ -21,26 +21,64 @@ export const AuthProvider = ({ children }) => {
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [loading, setLoading] = useState(true);
 
-    // Load user from localStorage on mount
+    // Use sessionStorage for tab-specific sessions (allows multiple users in different tabs)
     useEffect(() => {
-        console.log('🔄 AuthContext: Checking localStorage for user...');
-        const storedUser = localStorage.getItem('vgm_user');
+        console.log('🔄 AuthContext: Checking sessionStorage for user...');
+        const storedUser = sessionStorage.getItem('vgm_user');
+
         if (storedUser) {
             try {
                 const userData = JSON.parse(storedUser);
-                console.log('✅ AuthContext: User found in localStorage:', userData.email, userData.role);
+                console.log('✅ User found in sessionStorage:', userData.email, userData.role);
                 setUser(userData);
                 setIsAuthenticated(true);
             } catch (error) {
-                console.error('❌ AuthContext: Error parsing stored user:', error);
-                localStorage.removeItem('vgm_user');
+                console.error('❌ Error parsing stored user:', error);
+                sessionStorage.removeItem('vgm_user');
             }
         } else {
-            console.log('⚠️ AuthContext: No user in localStorage');
+            console.log('⚠️ No user in sessionStorage');
         }
+
         setLoading(false);
-        console.log('✅ AuthContext: Loading complete');
+        console.log('✅ Loading complete');
     }, []);
+
+    // Helper function to fetch user data from Firebase
+    const refreshUserData = async (firebaseUser) => {
+        try {
+            // Check admin
+            const adminRef = ref(database, `admin/${firebaseUser.uid}`);
+            const adminSnap = await get(adminRef);
+
+            if (adminSnap.exists()) {
+                const userData = { ...adminSnap.val(), uid: firebaseUser.uid, email: firebaseUser.email, role: 'admin' };
+                setUser(userData);
+                setIsAuthenticated(true);
+                localStorage.setItem('vgm_user', JSON.stringify(userData));
+                return;
+            }
+
+            // Check artist
+            const sanitizedEmail = firebaseUser.email.replace(/\./g, '_');
+            const artistRef = ref(database, `artist/${sanitizedEmail}`);
+            const artistSnap = await get(artistRef);
+
+            if (artistSnap.exists()) {
+                const userData = { ...artistSnap.val(), uid: firebaseUser.uid, email: firebaseUser.email, role: 'artist' };
+                setUser(userData);
+                setIsAuthenticated(true);
+                localStorage.setItem('vgm_user', JSON.stringify(userData));
+                return;
+            }
+
+            // No data found - logout
+            console.error('❌ No user data found in database');
+            await auth.signOut();
+        } catch (error) {
+            console.error('❌ Error refreshing user data:', error);
+        }
+    };
 
     // ✅ UPDATED LOGIN FUNCTION
     const login = async (email, password) => {
@@ -77,7 +115,7 @@ export const AuthProvider = ({ children }) => {
 
                 setUser(finalUser);
                 setIsAuthenticated(true);
-                localStorage.setItem("vgm_user", JSON.stringify(finalUser));
+                sessionStorage.setItem("vgm_user", JSON.stringify(finalUser));
 
                 return { success: true, user: finalUser };
             }
@@ -117,7 +155,7 @@ export const AuthProvider = ({ children }) => {
 
                 setUser(finalUser);
                 setIsAuthenticated(true);
-                localStorage.setItem("vgm_user", JSON.stringify(finalUser));
+                sessionStorage.setItem("vgm_user", JSON.stringify(finalUser));
 
                 return { success: true, user: finalUser };
             }
@@ -149,7 +187,7 @@ export const AuthProvider = ({ children }) => {
 
             setUser(minimalUser);
             setIsAuthenticated(true);
-            localStorage.setItem("vgm_user", JSON.stringify(minimalUser));
+            sessionStorage.setItem("vgm_user", JSON.stringify(minimalUser));
 
             console.log('✅ [AuthContext] Created minimal artist profile');
             return { success: true, user: minimalUser };
@@ -180,7 +218,7 @@ export const AuthProvider = ({ children }) => {
 
                 setUser(finalUser);
                 setIsAuthenticated(true);
-                localStorage.setItem("vgm_user", JSON.stringify(finalUser));
+                sessionStorage.setItem("vgm_user", JSON.stringify(finalUser));
 
                 return { success: true, user: finalUser };
             }
@@ -240,10 +278,12 @@ export const AuthProvider = ({ children }) => {
 
     const logout = async () => {
         try {
-            await signOut(auth);
+            // Don't sign out from Firebase (allows other tabs to stay logged in)
+            // await signOut(auth);
             setUser(null);
             setIsAuthenticated(false);
-            localStorage.removeItem('vgm_user');
+            sessionStorage.removeItem('vgm_user');
+            console.log('✅ Logged out from this tab only');
         } catch (error) {
             console.error("Logout Error:", error);
         }
@@ -252,7 +292,7 @@ export const AuthProvider = ({ children }) => {
     const updateProfile = async (updates) => {
         const updatedUser = { ...user, ...updates };
         setUser(updatedUser);
-        localStorage.setItem('vgm_user', JSON.stringify(updatedUser));
+        sessionStorage.setItem('vgm_user', JSON.stringify(updatedUser));
 
         // Update in Firebase
         try {

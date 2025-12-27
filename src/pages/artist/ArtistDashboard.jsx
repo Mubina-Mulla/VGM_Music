@@ -306,53 +306,6 @@ const ArtistDashboard = () => {
             </div>
           </div>
         );
-      case 'plays':
-        return (
-          <div className="card-content glass-card-elevated">
-            <h3>Total Plays - Approved Songs</h3>
-            <div className="content-table">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Title</th>
-                    <th>Release Date</th>
-                    <th>Plays</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {releasedSongs.length === 0 ? (
-                    <tr><td colSpan="3" style={{ textAlign: 'center' }}>No approved songs</td></tr>
-                  ) : releasedSongs.map(song => (
-                    <tr key={song.id}>
-                      <td>
-                        <div className="song-title">
-                          <Music size={16} />
-                          {song.title}
-                        </div>
-                      </td>
-                      <td>{song.releaseDate ? new Date(song.releaseDate).toLocaleDateString() : 'N/A'}</td>
-                      <td>{(song.plays || 0).toLocaleString()}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        );
-      case 'recentRevenue':
-        return (
-          <div className="card-content glass-card-elevated">
-            <h3>Recent Revenue Details</h3>
-            <p>Recent earnings breakdown and transaction history.</p>
-          </div>
-        );
-      case 'lifetimeRevenue':
-        return (
-          <div className="card-content glass-card-elevated">
-            <h3>Lifetime Revenue Details</h3>
-            <p>Complete revenue analytics and historical data.</p>
-          </div>
-        );
       default:
         return null;
     }
@@ -419,41 +372,6 @@ const ArtistDashboard = () => {
               <Music size={32} />
             </div>
             <div className="stat-number">{stats.rejectedSongs}</div>
-          </div>
-        </div>
-
-        <div className="stats-grid stats-grid-3">
-          <div
-            className={`stat-card glass-card purple-gradient clickable ${activeCard === 'plays' ? 'active' : ''}`}
-            onClick={() => handleCardClick('plays')}
-          >
-            <div className="stat-header">
-              <h3>TOTAL PLAYS</h3>
-              <Eye size={32} />
-            </div>
-            <div className="stat-number">{stats.totalPlays.toLocaleString()}</div>
-          </div>
-
-          <div
-            className={`stat-card glass-card green-gradient clickable ${activeCard === 'recentRevenue' ? 'active' : ''}`}
-            onClick={() => handleCardClick('recentRevenue')}
-          >
-            <div className="stat-header">
-              <h3>RECENT REVENUE (₹)</h3>
-              <DollarSign size={32} />
-            </div>
-            <div className="stat-number">{stats.recentRevenue}</div>
-          </div>
-
-          <div
-            className={`stat-card glass-card green-gradient clickable ${activeCard === 'lifetimeRevenue' ? 'active' : ''}`}
-            onClick={() => handleCardClick('lifetimeRevenue')}
-          >
-            <div className="stat-header">
-              <h3>LIFETIME REVENUE (₹)</h3>
-              <DollarSign size={32} />
-            </div>
-            <div className="stat-number">{stats.lifetimeRevenue}</div>
           </div>
         </div>
 

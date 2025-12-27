@@ -8,6 +8,8 @@ import DistributionPlatformPage from './DistributionPlatformPage';
 import ContactPage from './ContactPage';
 // Video file is served from public folder
 const heroVideo = '/Video.mp4';
+// Concert background image
+import concertBg from '../../assets/concert-bg.jpg';
 
 
 const IndexPage = () => {
@@ -59,24 +61,13 @@ const IndexPage = () => {
           className="hero-background"
           style={{ '--cursor-x': `${cursorPos.x}%`, '--cursor-y': `${cursorPos.y}%` }}
         >
-          <video
-            className="hero-video"
-            src={heroVideo}
-            autoPlay
-            loop
-            muted
-            playsInline
-          />
         </div>
         <div className="container">
           <div
             className="hero-content"
             style={{ transform: `translate3d(${parallax.x}px, ${parallax.y}px, 0)` }}
           >
-            <div className="hero-badge">
-              <Music size={20} />
-              <span>Professional Music Platform</span>
-            </div>
+
             <h1 className="hero-title">
               Release Your Music
               <br />
@@ -492,17 +483,10 @@ const IndexPage = () => {
           height: 100%;
           overflow: hidden;
           z-index: -1;
-        }
-
-        .hero-video {
-          position: absolute;
-          top: 50%;
-          left: 50%;
-          width: 150%;
-          height: 150%;
-          transform: translate(-50%, -50%);
-          object-fit: cover;
-          filter: brightness(0.85);
+          background-image: url(${concertBg});
+          background-size: cover;
+          background-position: center;
+          background-repeat: no-repeat;
         }
 
         .hero-background::before {
@@ -515,20 +499,20 @@ const IndexPage = () => {
           background:
             radial-gradient(
               circle at var(--cursor-x, 50%) var(--cursor-y, 50%),
-              rgba(59, 130, 246, 0.35),
+              rgba(59, 130, 246, 0.25),
               transparent 45%
             ),
             radial-gradient(
               circle at var(--cursor-x, 50%) var(--cursor-y, 50%),
-              rgba(168, 85, 247, 0.4),
+              rgba(168, 85, 247, 0.3),
               transparent 75%
             ),
             linear-gradient(
               135deg,
-              rgba(0, 0, 0, 0.75) 0%,
-              rgba(15, 23, 42, 0.85) 35%,
-              rgba(30, 64, 175, 0.7) 70%,
-              rgba(76, 29, 149, 0.8) 100%
+              rgba(0, 0, 0, 0.85) 0%,
+              rgba(15, 23, 42, 0.90) 35%,
+              rgba(30, 64, 175, 0.75) 70%,
+              rgba(76, 29, 149, 0.85) 100%
             );
           z-index: 1;
           transition: background 150ms ease-out;
