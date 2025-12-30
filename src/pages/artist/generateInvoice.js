@@ -25,7 +25,7 @@ const generateInvoice = (payment, user) => {
     <div class="invoice">
         <h1>INVOICE</h1>
         <div class="header">
-            <div><strong>VGM Music Platform</strong><br>Music Distribution</div>
+            <div><strong>LokSetu Music Platform</strong><br>Music Distribution</div>
             <div><strong>${user?.displayName || user?.email}</strong><br>${user?.email}</div>
         </div>
         <table>

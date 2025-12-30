@@ -2050,6 +2050,35 @@ const PaymentRequests = () => {
             <ToastContainer toasts={toasts} onClose={removeToast} />
 
             <style>{`
+                /* Table Container - Left Alignment */
+                .table-container {
+                    width: 100%;
+                    max-width: 100%;
+                    margin: 0 auto;
+                }
+
+                .table {
+                    width: 100%;
+                    margin: 0 auto;
+                }
+
+                .table th,
+                .table td {
+                    text-align: left;
+                }
+
+                /* First column (names/titles) - left aligned */
+                .table th:first-child,
+                .table td:first-child {
+                    text-align: left;
+                }
+
+                /* Last column (actions) - left */
+                .table th:last-child,
+                .table td:last-child {
+                    text-align: left;
+                }
+
                 .stats-grid-horizontal {
                     display: grid;
                     grid-template-columns: repeat(5, 1fr);
@@ -3040,6 +3069,223 @@ const PaymentRequests = () => {
                 .no-results p {
                     margin: 0;
                     font-size: 1rem;
+                }
+
+                /* ===== MOBILE TABLE TO CARD CONVERSION ===== */
+                @media (max-width: 768px) {
+                    /* Force dashboard width */
+                    :global(.dashboard-main) {
+                        padding: var(--space-md) !important;
+                        width: 100% !important;
+                        max-width: 100vw !important;
+                        overflow-x: hidden !important;
+                    }
+
+                    /* Table to card conversion */
+                    :global(.table-container) {
+                        width: 100% !important;
+                        overflow: visible !important;
+                        padding: var(--space-sm) 0 !important;
+                    }
+
+                    :global(.table) thead {
+                        display: none !important;
+                    }
+
+                    :global(.table),
+                    :global(.table) tbody {
+                        display: block !important;
+                        width: 100% !important;
+                    }
+
+                    /* Premium card design */
+                    :global(.table) tbody tr {
+                        display: block !important;
+                        background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.04)) !important;
+                        border: 1px solid rgba(168, 85, 247, 0.2) !important;
+                        border-radius: 16px !important;
+                        padding: var(--space-lg) !important;
+                        margin-bottom: var(--space-lg) !important;
+                        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3) !important;
+                        transition: all 0.3s ease !important;
+                        width: 100% !important;
+                        box-sizing: border-box !important;
+                    }
+
+                    :global(.table) tbody tr:hover {
+                        transform: translateY(-2px) !important;
+                        box-shadow: 0 8px 24px rgba(168, 85, 247, 0.2) !important;
+                        border-color: rgba(168, 85, 247, 0.4) !important;
+                    }
+
+                    /* Cell styling */
+                    :global(.table) tbody td {
+                        display: block !important;
+                        padding: 0.75rem 0 !important;
+                        border: none !important;
+                        text-align: left !important;
+                        width: 100% !important;
+                        box-sizing: border-box !important;
+                        word-wrap: break-word !important;
+                        overflow-wrap: break-word !important;
+                    }
+
+                    /* Add labels using ::before */
+                    :global(.table) tbody td:nth-child(1)::before {
+                        content: '📅 Date';
+                        display: block;
+                        font-weight: 700;
+                        color: rgba(168, 85, 247, 0.9);
+                        font-size: 0.6875rem;
+                        text-transform: uppercase;
+                        letter-spacing: 0.1em;
+                        margin-bottom: 0.5rem;
+                        padding-bottom: 0.25rem;
+                        border-bottom: 1px solid rgba(168, 85, 247, 0.2);
+                    }
+
+                    :global(.table) tbody td:nth-child(2)::before {
+                        content: '👤 Artist';
+                        display: block;
+                        font-weight: 700;
+                        color: rgba(168, 85, 247, 0.9);
+                        font-size: 0.6875rem;
+                        text-transform: uppercase;
+                        letter-spacing: 0.1em;
+                        margin-bottom: 0.5rem;
+                        padding-bottom: 0.25rem;
+                        border-bottom: 1px solid rgba(168, 85, 247, 0.2);
+                    }
+
+                    :global(.table) tbody td:nth-child(3)::before {
+                        content: '🎵 Song';
+                        display: block;
+                        font-weight: 700;
+                        color: rgba(168, 85, 247, 0.9);
+                        font-size: 0.6875rem;
+                        text-transform: uppercase;
+                        letter-spacing: 0.1em;
+                        margin-bottom: 0.5rem;
+                        padding-bottom: 0.25rem;
+                        border-bottom: 1px solid rgba(168, 85, 247, 0.2);
+                    }
+
+                    :global(.table) tbody td:nth-child(4)::before {
+                        content: '💰 Amount';
+                        display: block;
+                        font-weight: 700;
+                        color: rgba(168, 85, 247, 0.9);
+                        font-size: 0.6875rem;
+                        text-transform: uppercase;
+                        letter-spacing: 0.1em;
+                        margin-bottom: 0.5rem;
+                        padding-bottom: 0.25rem;
+                        border-bottom: 1px solid rgba(168, 85, 247, 0.2);
+                    }
+
+                    :global(.table) tbody td:nth-child(5)::before {
+                        content: '⚡ Status';
+                        display: block;
+                        font-weight: 700;
+                        color: rgba(168, 85, 247, 0.9);
+                        font-size: 0.6875rem;
+                        text-transform: uppercase;
+                        letter-spacing: 0.1em;
+                        margin-bottom: 0.5rem;
+                        padding-bottom: 0.25rem;
+                        border-bottom: 1px solid rgba(168, 85, 247, 0.2);
+                    }
+
+                    :global(.table) tbody td:nth-child(6)::before,
+                    :global(.table) tbody td:last-child::before {
+                        content: '🎯 Action';
+                        display: block;
+                        font-weight: 700;
+                        color: rgba(168, 85, 247, 0.9);
+                        font-size: 0.6875rem;
+                        text-transform: uppercase;
+                        letter-spacing: 0.1em;
+                        margin-bottom: 0.5rem;
+                        padding-bottom: 0.25rem;
+                        border-bottom: 1px solid rgba(168, 85, 247, 0.2);
+                    }
+
+                    /* First cell (date/title) prominent */
+                    :global(.table) tbody td:first-child {
+                        font-weight: 600 !important;
+                        font-size: 1rem !important;
+                        padding-top: 0 !important;
+                    }
+
+                    /* Last cell (actions) separated */
+                    :global(.table) tbody td:last-child {
+                        padding-top: var(--space-md) !important;
+                        margin-top: var(--space-md) !important;
+                        border-top: 2px solid rgba(168, 85, 247, 0.2) !important;
+                        padding-bottom: 0 !important;
+                    }
+
+                    /* Artist info */
+                    .artist-info {
+                        flex-direction: row !important;
+                        gap: 0.75rem !important;
+                        align-items: center !important;
+                    }
+
+                    .artist-name {
+                        font-size: 0.9375rem !important;
+                    }
+
+                    .artist-email {
+                        font-size: 0.8125rem !important;
+                    }
+
+                    /* Amount styling */
+                    .amount {
+                        font-size: 1.125rem !important;
+                        font-weight: 700 !important;
+                        color: #10B981 !important;
+                    }
+
+                    /* Badges */
+                    :global(.badge) {
+                        padding: 0.5rem 1rem !important;
+                        font-size: 0.75rem !important;
+                        display: inline-flex !important;
+                        align-items: center !important;
+                        min-width: 80px !important;
+                        justify-content: flex-start !important;
+                        align-self: flex-start !important;
+                    }
+
+                    /* Buttons */
+                    :global(.btn),
+                    :global(.btn-sm) {
+                        padding: 0.875rem 1.25rem !important;
+                        font-size: 0.875rem !important;
+                        min-height: 44px !important;
+                        width: auto !important;
+                        display: inline-flex !important;
+                        align-items: center !important;
+                        gap: 0.5rem !important;
+                    }
+
+                    :global(.btn-success),
+                    :global(.btn-primary) {
+                        min-width: 120px !important;
+                    }
+
+                    /* Stats grid */
+                    .stats-grid-horizontal {
+                        grid-template-columns: 1fr !important;
+                        gap: var(--space-md) !important;
+                    }
+
+                    /* Search input */
+                    .search-input {
+                        padding: 0.75rem 2.5rem 0.75rem 2.5rem !important;
+                        font-size: 0.875rem !important;
+                    }
                 }
 
                 @media (max-width: 768px) {

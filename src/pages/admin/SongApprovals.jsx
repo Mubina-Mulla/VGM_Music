@@ -410,7 +410,7 @@ const SongApprovals = () => {
         const link = document.createElement('a');
         const url = URL.createObjectURL(blob);
         link.setAttribute('href', url);
-        link.setAttribute('download', `VGM_Approved_Songs_${new Date().toISOString().split('T')[0]}.csv`);
+        link.setAttribute('download', `LokSetu_Approved_Songs_${new Date().toISOString().split('T')[0]}.csv`);
         link.style.visibility = 'hidden';
         document.body.appendChild(link);
         link.click();
@@ -447,7 +447,7 @@ const SongApprovals = () => {
         const link = document.createElement('a');
         const url = URL.createObjectURL(blob);
         link.setAttribute('href', url);
-        link.setAttribute('download', `VGM_Artist_Statistics_${new Date().toISOString().split('T')[0]}.csv`);
+        link.setAttribute('download', `LokSetu_Artist_Statistics_${new Date().toISOString().split('T')[0]}.csv`);
         link.style.visibility = 'hidden';
         document.body.appendChild(link);
         link.click();

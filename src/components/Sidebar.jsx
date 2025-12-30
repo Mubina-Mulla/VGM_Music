@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import logo from '../landingpages/assets/loksetu-music-logo.png';
 import {
   Music,
@@ -26,6 +26,20 @@ const Sidebar = ({ role = 'artist' }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  // Lock body scroll when mobile menu is open
+  useEffect(() => {
+    if (isMobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+
+    // Cleanup on unmount
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [isMobileMenuOpen]);
 
   const handleLogout = async () => {
     if (window.confirm('Are you sure you want to logout?')) {
@@ -71,17 +85,14 @@ const Sidebar = ({ role = 'artist' }) => {
         {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
       </button>
 
-      {/* Mobile Overlay */}
-      {isMobileMenuOpen && <div className="mobile-overlay" onClick={closeMobileMenu}></div>}
+      {/* Mobile Overlay - Always rendered for smooth animation */}
+      <div className={`mobile-overlay ${isMobileMenuOpen ? 'active' : ''}`} onClick={closeMobileMenu}></div>
 
       <aside className={`sidebar ${isMobileMenuOpen ? 'open' : ''}`}>
         <div className="sidebar-header">
           <div className="sidebar-logo">
             <img src={logo} alt="Loksetu Music" className="logo-image" />
           </div>
-          <button className="mobile-close" onClick={closeMobileMenu}>
-            <X size={24} />
-          </button>
         </div>
 
         {/* Desktop List Navigation */}
@@ -195,7 +206,7 @@ const Sidebar = ({ role = 'artist' }) => {
           border-bottom: 1px solid rgba(255, 255, 255, 0.1);
           display: flex;
           align-items: center;
-          justify-content: space-between;
+          justify-content: center;
         }
 
         .sidebar-logo {
@@ -381,25 +392,18 @@ const Sidebar = ({ role = 'artist' }) => {
             display: block;
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(4px);
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             z-index: 999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease-in-out;
           }
 
-          .mobile-close {
-            display: block;
-            background: transparent;
-            border: none;
-            color: var(--color-text-secondary);
-            cursor: pointer;
-            padding: 0.5rem;
-            border-radius: var(--radius-md);
-            transition: all var(--transition-base);
-          }
-
-          .mobile-close:hover {
-            background: rgba(255, 255, 255, 0.05);
-            color: var(--color-text-primary);
+          .mobile-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
           }
 
           .sidebar {
@@ -407,7 +411,14 @@ const Sidebar = ({ role = 'artist' }) => {
             max-width: 360px;
             transform: translateX(-100%);
             transition: transform 0.3s ease-in-out;
-            box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.8), 
+                        4px 0 20px rgba(168, 85, 247, 0.15);
+            background: linear-gradient(180deg, 
+              hsl(240, 18%, 18%) 0%, 
+              hsl(240, 16%, 15%) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(168, 85, 247, 0.2);
           }
 
           .sidebar.open {
@@ -425,6 +436,8 @@ const Sidebar = ({ role = 'artist' }) => {
 
           .sidebar-header {
             padding: var(--space-lg);
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid rgba(168, 85, 247, 0.2);
           }
 
           .sidebar-logo {
@@ -433,20 +446,74 @@ const Sidebar = ({ role = 'artist' }) => {
 
           .logo-image {
             height: 40px;
+            filter: brightness(1.1);
           }
 
           .sidebar-nav {
             padding: var(--space-md);
           }
 
+          /* Enhanced mobile card visibility */
+          .nav-card {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(168, 85, 247, 0.25);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+          }
+
+          .nav-card:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(168, 85, 247, 0.5);
+            box-shadow: 0 4px 16px rgba(168, 85, 247, 0.2);
+          }
+
+          .nav-card-icon {
+            background: linear-gradient(135deg, 
+              rgba(182, 66, 239, 0.9) 0%, 
+              rgba(147, 51, 234, 0.9) 100%);
+            box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);
+          }
+
+          .nav-card-title {
+            color: rgba(255, 255, 255, 0.95);
+            font-weight: 600;
+          }
+
+          .nav-card-desc {
+            color: rgba(255, 255, 255, 0.6);
+          }
+
           .sidebar-footer {
             padding: var(--space-md);
+            background: rgba(255, 255, 255, 0.03);
+            border-top: 1px solid rgba(168, 85, 247, 0.2);
           }
 
           .sidebar-user-avatar {
             width: 40px;
             height: 40px;
             font-size: 1.125rem;
+            border: 2px solid rgba(168, 85, 247, 0.3);
+          }
+
+          .sidebar-user-name {
+            color: rgba(255, 255, 255, 0.95);
+            font-weight: 600;
+          }
+
+          .sidebar-user-role {
+            color: rgba(255, 255, 255, 0.6);
+          }
+
+          /* Enhanced button visibility */
+          .btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(168, 85, 247, 0.3);
+            color: rgba(255, 255, 255, 0.9);
+          }
+
+          .btn:hover {
+            background: rgba(168, 85, 247, 0.2);
+            border-color: rgba(168, 85, 247, 0.5);
           }
         }
 

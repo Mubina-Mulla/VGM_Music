@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { Instagram, Facebook, Twitter } from "lucide-react";
+import { Instagram, Facebook } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
 
 
 
@@ -59,12 +60,12 @@ const Footer = () => {
                 <Facebook size={24} />
               </a>
               <a
-                href="https://twitter.com/vgmmusic"
+                href="https://wa.me/919373119144"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Twitter"
+                aria-label="WhatsApp"
               >
-                <Twitter size={24} />
+                <FaWhatsapp size={24} />
               </a>
             </div>
           </div>
@@ -171,9 +172,9 @@ const Footer = () => {
         }
 
         .social-media-icons a:nth-child(3):hover {
-          background: #1da1f2;
+          background: #25D366;
           color: white;
-          border-color: #1da1f2;
+          border-color: #25D366;
         }
 
         .landing-footer-bottom {

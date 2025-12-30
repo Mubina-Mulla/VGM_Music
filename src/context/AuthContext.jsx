@@ -131,6 +131,16 @@ export const AuthProvider = ({ children }) => {
                 const artistData = artistSnap.val();
                 console.log('✅ [AuthContext] Artist data found:', artistData);
 
+                // 🚫 Check if artist is deactivated
+                if (artistData.status === 'deactive' || artistData.isBlocked === true) {
+                    console.error('🚫 [AuthContext] Artist account is DEACTIVATED');
+                    await signOut(auth);
+                    return {
+                        success: false,
+                        message: "Your account has been deactivated by the administrator. Please contact support for assistance."
+                    };
+                }
+
                 // Normalize role to lowercase for comparison
                 const userRole = (artistData.role || 'artist').toLowerCase();
                 console.log('🎭 [AuthContext] Normalized role:', userRole);

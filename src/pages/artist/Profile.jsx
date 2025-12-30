@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import Sidebar from '../../components/Sidebar';
 import { User, Mail, Phone, CreditCard, FileText, CheckCircle, Camera, ChevronDown, Save } from 'lucide-react';
 import { database, storage } from '../../firebase';
-import { ref as dbRef, update } from 'firebase/database';
+import { ref as dbRef, update, get } from 'firebase/database';
 import { ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 
 const Profile = () => {
@@ -30,6 +30,15 @@ const Profile = () => {
     branch: user?.branch || ''
   });
 
+  // OTP State
+  const [isOtpVerified, setIsOtpVerified] = useState(user?.otpVerified || false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpInput, setOtpInput] = useState('');
+  const [generatedOtp, setGeneratedOtp] = useState(null);
+  const [otpTimer, setOtpTimer] = useState(0);
+
   // Accordion state for sections
   const [openSections, setOpenSections] = useState({
     personal: true,
@@ -37,11 +46,135 @@ const Profile = () => {
     banking: false
   });
 
+  // Timer effect
+  useEffect(() => {
+    let interval;
+    if (otpTimer > 0) {
+      interval = setInterval(() => {
+        setOtpTimer(prev => prev - 1);
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [otpTimer]);
+
   const toggleSection = (section) => {
+    if (section === 'banking' && !isOtpVerified) {
+      alert('Please verify your Aadhar with OTP first to access Bank Details.');
+      return;
+    }
     setOpenSections(prev => ({
       ...prev,
       [section]: !prev[section]
     }));
+  };
+
+  const sendOtp = async () => {
+    if (!formData.phone || formData.phone.length < 10) {
+      alert('Please enter a valid phone number first.');
+      return;
+    }
+    if (!formData.aadhar || formData.aadhar.length < 12) {
+      alert('Please enter a valid 12-digit Aadhar number.');
+      return;
+    }
+
+    try {
+      setSendingOtp(true);
+      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
+      const sanitizedEmail = user.email.replace(/\./g, '_');
+      const userRef = dbRef(database, `artist/${sanitizedEmail}`);
+
+      console.log('Sending OTP:', otp, 'to', formData.phone);
+
+      // SMS gateway configuration (matching your provided code)
+      const username = "Experts";
+      const authkey = "ba9dcdcdfcXX"; // NOTE: Replace XX with your real key
+      const senderId = "EXTSKL";
+      const accusage = "1";
+
+      const phoneNumber = String(formData.phone).trim();
+      const mobiles = "+91" + phoneNumber;
+
+      // Exact message template from your snippet
+      let message = `Your Verification Code for login is ${otp}. - Expertskill Technology.`;
+      message = message.replace(/ /g, "%20");
+
+      const mainUrl = "https://mobicomm.dove-sms.com//submitsms.jsp?";
+      const url = `${mainUrl}user=${username}&key=${authkey}&mobile=${mobiles}&message=${message}&accusage=${accusage}&senderid=${senderId}`;
+
+      console.log('SMS API URL:', url);
+
+      const response = await fetch(url, { method: 'GET' });
+      const responseText = await response.text();
+      console.log('SMS API Response:', responseText);
+
+      if (responseText.toLowerCase().includes('success')) {
+        // Save OTP to Firebase for verification
+        await update(userRef, {
+          tempOtp: otp,
+          otpSentAt: new Date().toISOString()
+        });
+
+        setOtpSent(true);
+        setOtpTimer(300); // 5 minutes
+        alert(`OTP sent successfully to +91-${phoneNumber}`);
+      } else {
+        throw new Error(`Failed to send OTP: ${responseText}`);
+      }
+    } catch (error) {
+      console.error('Error sending OTP:', error);
+      alert(error.message || 'Failed to send OTP. Please try again.');
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
+  const verifyOtp = async () => {
+    if (!otpInput) {
+      alert('Please enter the OTP.');
+      return;
+    }
+
+    setVerifyingOtp(true);
+    try {
+      const sanitizedEmail = user.email.replace(/\./g, '_');
+      const userRef = dbRef(database, `artist/${sanitizedEmail}`);
+
+      // Get the stored OTP from Firebase
+      const snapshot = await get(userRef);
+      if (!snapshot.exists()) {
+        throw new Error('User data not found.');
+      }
+
+      const userData = snapshot.val();
+      if (!userData.tempOtp) {
+        throw new Error('No active OTP found. Please send a new one.');
+      }
+
+      if (userData.tempOtp === otpInput.trim()) {
+        // Mark as verified and clear temp OTP
+        await update(userRef, {
+          otpVerified: true,
+          tempOtp: null,
+          otpVerifiedAt: new Date().toISOString()
+        });
+
+        setIsOtpVerified(true);
+        setOtpSent(false);
+        setOtpTimer(0);
+        setOtpInput('');
+        alert('Aadhar verified successfully! Bank Details are now unlocked.');
+        setOpenSections(prev => ({ ...prev, banking: true }));
+      } else {
+        alert('The OTP you entered does not match. Please check and try again.');
+      }
+    } catch (error) {
+      console.error('Error verifying OTP:', error);
+      alert(error.message || 'Verification failed.');
+    } finally {
+      setVerifyingOtp(false);
+    }
   };
 
   const handleInputChange = (e) => {
@@ -81,6 +214,11 @@ const Profile = () => {
       return;
     }
 
+    if (!isOtpVerified) {
+      alert('Please verify your Aadhar with OTP before saving.');
+      return;
+    }
+
     if (!formData.accountHolderName || !formData.bankName || !formData.bankAccount || !formData.ifsc) {
       alert('Please fill in all required bank details');
       return;
@@ -95,6 +233,7 @@ const Profile = () => {
 
       const updatedData = {
         ...formData,
+        otpVerified: true,
         profileCompleted: true,
         updatedAt: new Date().toISOString()
       };
@@ -353,16 +492,59 @@ const Profile = () => {
 
                   <div className="form-group">
                     <label className="form-label">Aadhar Number *</label>
-                    <input
-                      type="text"
-                      name="aadhar"
-                      className="form-input"
-                      value={formData.aadhar}
-                      onChange={handleInputChange}
-                      placeholder="1234 5678 9012"
-                      required
-                    />
+                    <div className="input-group-with-btn">
+                      <input
+                        type="text"
+                        name="aadhar"
+                        className="form-input"
+                        value={formData.aadhar}
+                        onChange={handleInputChange}
+                        placeholder="1234 5678 9012"
+                        required
+                        disabled={isOtpVerified}
+                      />
+                      {!isOtpVerified && (
+                        <button
+                          type="button"
+                          className="btn-otp-send"
+                          onClick={sendOtp}
+                          disabled={sendingOtp || otpTimer > 0}
+                        >
+                          {sendingOtp ? 'Sending...' : otpTimer > 0 ? `Resend in ${otpTimer}s` : 'Send OTP'}
+                        </button>
+                      )}
+                      {isOtpVerified && (
+                        <span className="verified-badge">
+                          <CheckCircle size={16} /> Verified
+                        </span>
+                      )}
+                    </div>
                   </div>
+
+                  {otpSent && !isOtpVerified && (
+                    <div className="form-group otp-verification-box">
+                      <label className="form-label">Enter 6-Digit OTP *</label>
+                      <div className="input-group-with-btn">
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={otpInput}
+                          onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                          placeholder="000000"
+                          maxLength={6}
+                        />
+                        <button
+                          type="button"
+                          className="btn-otp-verify"
+                          onClick={verifyOtp}
+                          disabled={verifyingOtp}
+                        >
+                          {verifyingOtp ? 'Verifying...' : 'Verify OTP'}
+                        </button>
+                      </div>
+                      <p className="otp-help-text">OTP has been sent to your registered mobile number.</p>
+                    </div>
+                  )}
 
                   <div className="form-group">
                     <label className="form-label">GST Number</label>
@@ -380,17 +562,17 @@ const Profile = () => {
             </div>
 
             {/* Bank Details */}
-            <div className="form-section">
+            <div className={`form-section ${!isOtpVerified ? 'section-locked' : ''}`}>
               <h3
                 className="section-heading clickable"
                 onClick={() => toggleSection('banking')}
               >
                 <CreditCard size={20} />
-                Bank Details
+                Bank Details {!isOtpVerified && <span className="lock-icon">🔒</span>}
                 <ChevronDown size={20} className={`chevron ${openSections.banking ? 'open' : ''}`} />
               </h3>
 
-              {openSections.banking && (
+              {openSections.banking && isOtpVerified && (
                 <div className="form-grid">
                   <div className="form-group">
                     <label className="form-label">Account Holder Name *</label>
@@ -782,6 +964,70 @@ const Profile = () => {
           .profile-details-form {
             padding: var(--space-xl);
           }
+        }
+        .input-group-with-btn {
+          display: flex;
+          gap: var(--space-sm);
+        }
+
+        .input-group-with-btn .form-input {
+          flex: 1;
+        }
+
+        .btn-otp-send, .btn-otp-verify {
+          padding: 0 1.5rem;
+          background: var(--gradient-primary);
+          border: none;
+          border-radius: var(--radius-md);
+          color: white;
+          font-weight: 600;
+          cursor: pointer;
+          white-space: nowrap;
+          transition: all 0.3s ease;
+        }
+
+        .btn-otp-send:disabled, .btn-otp-verify:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+
+        .otp-verification-box {
+          background: rgba(168, 85, 247, 0.05);
+          padding: var(--space-md);
+          border-radius: var(--radius-md);
+          border: 1px dashed rgba(168, 85, 247, 0.3);
+          margin-top: var(--space-md);
+          animation: slideDown 0.3s ease-out;
+        }
+
+        .otp-help-text {
+          font-size: 0.75rem;
+          color: var(--color-text-tertiary);
+          margin-top: var(--space-xs);
+        }
+
+        .verified-badge {
+          display: flex;
+          align-items: center;
+          gap: var(--space-xs);
+          color: #10b981;
+          font-weight: 600;
+          font-size: 0.875rem;
+          padding: 0 0.5rem;
+        }
+
+        .section-locked {
+          opacity: 0.8;
+        }
+
+        .lock-icon {
+          font-size: 1rem;
+          margin-left: var(--space-xs);
+        }
+
+        @keyframes slideDown {
+          from { opacity: 0; transform: translateY(-10px); }
+          to { opacity: 1; transform: translateY(0); }
         }
       `}</style>
     </div>

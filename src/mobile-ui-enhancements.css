@@ -1,0 +1,478 @@
+/* ===== MOBILE-FIRST CARD & TABLE DESIGN ===== */
+
+/* Enhanced Mobile Card Design */
+@media (max-width: 768px) {
+
+    /* Base card improvements */
+    .glass-card,
+    .glass-card-elevated,
+    .stat-card,
+    .content-section {
+        padding: var(--space-md) !important;
+        margin-bottom: var(--space-md) !important;
+        border-radius: var(--radius-lg) !important;
+        background: rgba(255, 255, 255, 0.05) !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+    }
+
+    /* Mini stat cards for summaries */
+    .stat-card-mini {
+        padding: var(--space-md) !important;
+        background: rgba(255, 255, 255, 0.06) !important;
+        border: 1px solid rgba(168, 85, 247, 0.2) !important;
+        border-radius: var(--radius-md) !important;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+
+    .stat-card-mini:active {
+        transform: scale(0.98);
+        background: rgba(168, 85, 247, 0.1) !important;
+    }
+
+    /* Dashboard stats grid - 2 columns on mobile */
+    .stats-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: var(--space-md) !important;
+    }
+
+    /* Force single column for very small screens */
+    @media (max-width: 480px) {
+        .stats-grid {
+            grid-template-columns: 1fr !important;
+        }
+    }
+
+    /* Table to Card conversion for mobile */
+    .table-container {
+        border-radius: var(--radius-lg) !important;
+        overflow: hidden;
+    }
+
+    /* Hide table headers on very small screens */
+    @media (max-width: 480px) {
+        .table thead {
+            display: none;
+        }
+
+        .table tbody tr {
+            display: block;
+            margin-bottom: var(--space-md);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--radius-md);
+            padding: var(--space-md);
+        }
+
+        .table tbody td {
+            display: block;
+            text-align: left !important;
+            padding: var(--space-sm) 0 !important;
+            border: none !important;
+            position: relative;
+            padding-left: 45% !important;
+        }
+
+        .table tbody td::before {
+            content: attr(data-label);
+            position: absolute;
+            left: 0;
+            width: 40%;
+            padding-right: var(--space-sm);
+            font-weight: 600;
+            color: var(--color-text-secondary);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .table tbody td:first-child {
+            font-weight: 600;
+            font-size: 1rem;
+            padding-top: 0 !important;
+            border-top: none !important;
+        }
+
+        .table tbody td:last-child {
+            padding-bottom: 0 !important;
+        }
+    }
+
+    /* Improved filters bar */
+    .filters-bar {
+        flex-direction: column !important;
+        gap: var(--space-md) !important;
+        padding: var(--space-md) !important;
+    }
+
+    .search-box {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .filter-buttons {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-sm) !important;
+    }
+
+    .filter-btn,
+    .status-tab {
+        flex: 1 1 calc(50% - var(--space-sm));
+        min-width: 120px;
+        padding: var(--space-sm) var(--space-md) !important;
+        font-size: 0.875rem !important;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    /* Action buttons in cards/tables */
+    .action-buttons {
+        display: flex;
+        gap: var(--space-xs) !important;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+    }
+
+    .action-btn {
+        min-width: 40px !important;
+        min-height: 40px !important;
+        padding: var(--space-sm) !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Song/content cards */
+    .song-details,
+    .content-item {
+        display: flex;
+        gap: var(--space-md) !important;
+        align-items: center;
+        padding: var(--space-md);
+        background: rgba(255, 255, 255, 0.04);
+        border-radius: var(--radius-md);
+        margin-bottom: var(--space-sm);
+    }
+
+    .song-icon,
+    .content-icon {
+        width: 48px !important;
+        height: 48px !important;
+        min-width: 48px;
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--gradient-primary);
+    }
+
+    .song-info,
+    .content-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .song-title,
+    .content-title {
+        font-weight: 600;
+        font-size: 0.9375rem;
+        color: var(--color-text-primary);
+        margin-bottom: var(--space-xs);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .song-album,
+    .content-subtitle {
+        font-size: 0.8125rem;
+        color: var(--color-text-secondary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* Badge improvements */
+    .badge {
+        font-size: 0.6875rem !important;
+        padding: 0.25rem 0.625rem !important;
+        border-radius: var(--radius-full) !important;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font-weight: 600;
+        letter-spacing: 0.025em;
+    }
+
+    /* Section headers */
+    .section-title {
+        font-size: 1.25rem !important;
+        font-weight: 700;
+        margin-bottom: var(--space-md) !important;
+        padding-bottom: var(--space-sm);
+        border-bottom: 2px solid rgba(168, 85, 247, 0.3);
+    }
+
+    .section-subtitle {
+        font-size: 0.875rem !important;
+        color: var(--color-text-secondary);
+        margin-bottom: var(--space-lg) !important;
+    }
+
+    /* Form improvements */
+    .form-section {
+        background: rgba(255, 255, 255, 0.03);
+        padding: var(--space-md);
+        border-radius: var(--radius-md);
+        margin-bottom: var(--space-lg);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .form-section-header {
+        display: flex;
+        align-items: center;
+        gap: var(--space-sm);
+        margin-bottom: var(--space-md);
+        padding-bottom: var(--space-sm);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .form-section-header h3 {
+        font-size: 1rem;
+        font-weight: 600;
+        margin: 0;
+    }
+
+    /* Grid layouts */
+    .form-grid,
+    .form-grid-2,
+    .form-grid-3 {
+        display: grid !important;
+        grid-template-columns: 1fr !important;
+        gap: var(--space-md) !important;
+    }
+
+    /* Notice/Alert banners */
+    .notice-banner,
+    .alert-banner {
+        padding: var(--space-md) !important;
+        border-radius: var(--radius-md) !important;
+        font-size: 0.875rem !important;
+        line-height: 1.5;
+        margin-bottom: var(--space-lg) !important;
+    }
+
+    /* Modal improvements */
+    .modal-overlay {
+        padding: var(--space-sm) !important;
+        align-items: flex-start !important;
+        overflow-y: auto;
+    }
+
+    .modal-content,
+    .modal-content-large {
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: 92vh !important;
+        margin: var(--space-lg) 0 !important;
+        padding: var(--space-lg) !important;
+        border-radius: var(--radius-lg) !important;
+    }
+
+    .modal-header {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: var(--space-lg) !important;
+        padding-bottom: var(--space-md);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-header h2 {
+        font-size: 1.25rem !important;
+        margin: 0;
+        flex: 1;
+        padding-right: var(--space-md);
+    }
+
+    .modal-body,
+    .modal-body-scrollable {
+        padding: 0 !important;
+        max-height: calc(92vh - 180px) !important;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .modal-actions {
+        flex-direction: column !important;
+        gap: var(--space-sm) !important;
+        margin-top: var(--space-lg) !important;
+        padding-top: var(--space-md) !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-actions .btn {
+        width: 100% !important;
+        justify-content: center;
+    }
+
+    /* Payment/Earnings card layouts */
+    .earning-card,
+    .payment-card {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(168, 85, 247, 0.2);
+        border-radius: var(--radius-lg);
+        padding: var(--space-lg);
+        margin-bottom: var(--space-md);
+    }
+
+    .earning-summary,
+    .payment-summary {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: var(--space-md);
+        margin-top: var(--space-md);
+    }
+
+    .summary-item {
+        text-align: center;
+        padding: var(--space-md);
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: var(--radius-md);
+    }
+
+    .summary-label {
+        font-size: 0.75rem;
+        color: var(--color-text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: var(--space-xs);
+    }
+
+    .summary-value {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--color-text-primary);
+    }
+
+    /* Loading states */
+    .loading-spinner {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: var(--space-2xl);
+    }
+
+    /* Empty states */
+    .empty-state {
+        text-align: center;
+        padding: var(--space-2xl) var(--space-md);
+        color: var(--color-text-secondary);
+    }
+
+    .empty-state-icon {
+        font-size: 3rem;
+        margin-bottom: var(--space-md);
+        opacity: 0.5;
+    }
+
+    .empty-state-text {
+        font-size: 0.9375rem;
+        margin-bottom: var(--space-md);
+    }
+
+    /* Improved scrollbars for mobile */
+    .table-container::-webkit-scrollbar,
+    .modal-body-scrollable::-webkit-scrollbar {
+        height: 6px;
+        width: 6px;
+    }
+
+    .table-container::-webkit-scrollbar-track,
+    .modal-body-scrollable::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 3px;
+    }
+
+    .table-container::-webkit-scrollbar-thumb,
+    .modal-body-scrollable::-webkit-scrollbar-thumb {
+        background: rgba(168, 85, 247, 0.5);
+        border-radius: 3px;
+    }
+
+    /* Touch feedback */
+    .clickable,
+    .btn,
+    .action-btn,
+    .filter-btn,
+    .stat-card-mini {
+        -webkit-tap-highlight-color: rgba(168, 85, 247, 0.2);
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    /* Prevent text selection on buttons */
+    button,
+    .btn,
+    .action-btn {
+        -webkit-touch-callout: none;
+    }
+
+    /* Improved spacing for dashboard */
+    .dashboard-main {
+        padding: var(--space-lg) var(--space-md) !important;
+        padding-top: 5rem !important;
+    }
+
+    .dashboard-header {
+        margin-bottom: var(--space-lg) !important;
+        padding-bottom: var(--space-md);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .dashboard-header h1 {
+        font-size: 1.75rem !important;
+        margin-bottom: var(--space-xs) !important;
+    }
+
+    .dashboard-header p {
+        font-size: 0.875rem !important;
+        color: var(--color-text-secondary);
+    }
+}
+
+/* Extra small devices (320px - 480px) */
+@media (max-width: 480px) {
+
+    .glass-card,
+    .glass-card-elevated {
+        padding: var(--space-sm) !important;
+    }
+
+    .stat-card-mini {
+        padding: var(--space-sm) !important;
+    }
+
+    .section-title {
+        font-size: 1.125rem !important;
+    }
+
+    .earning-summary,
+    .payment-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .filter-btn,
+    .status-tab {
+        flex: 1 1 100%;
+    }
+
+    .modal-content,
+    .modal-content-large {
+        padding: var(--space-md) !important;
+    }
+}

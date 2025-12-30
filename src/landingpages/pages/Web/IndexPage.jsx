@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Music, TrendingUp, Users, Award, Shield, Globe, Video, DollarSign, Instagram, Facebook, Twitter } from 'lucide-react';
+import { Music, TrendingUp, Users, Award, Shield, Globe, Video, DollarSign, Instagram, Facebook } from 'lucide-react';
+import { FaWhatsapp } from 'react-icons/fa';
 import Navbar from '../../components/Navbar';
 import ServicePage from './ServicePage';
 import AboutPage from './AboutPage';
@@ -441,12 +442,12 @@ const IndexPage = () => {
                   <Facebook size={20} />
                 </a>
                 <a
-                  href="https://twitter.com/vgmmusic"
+                  href="https://wa.me/919373119144"
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Twitter"
+                  aria-label="WhatsApp"
                 >
-                  <Twitter size={20} />
+                  <FaWhatsapp size={20} />
                 </a>
               </div>
             </div>

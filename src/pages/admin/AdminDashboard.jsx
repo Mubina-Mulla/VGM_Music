@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import Sidebar from '../../components/Sidebar';
-import { Eye, CheckCircle, XCircle, Clock, ArrowLeft, Mail, Edit, Trash2, UserPlus, Search, Music, Play, DollarSign, Download } from 'lucide-react';
+import { Eye, CheckCircle, XCircle, Clock, ArrowLeft, Mail, Edit, Trash2, UserPlus, Search, Music, Play, DollarSign, Download, UserX } from 'lucide-react';
 import { database, auth, storage } from '../../firebase';
 import { ref, get, set, remove, onValue, update } from 'firebase/database';
 import { ref as storageRef, listAll, getDownloadURL } from 'firebase/storage';
@@ -633,11 +633,11 @@ const AdminDashboard = () => {
 
   const handleSendEmail = () => {
     // Create email content
-    const subject = encodeURIComponent('Your VGM Music Artist Account - Login Credentials');
+    const subject = encodeURIComponent('Your LokSetu Music Artist Account - Login Credentials');
     const body = encodeURIComponent(
       `Dear ${successMessage.name},
 
-Welcome to VGM Music Platform! Your artist account has been successfully created.
+Welcome to LokSetu Music Platform! Your artist account has been successfully created.
 
 Here are your login credentials:
 
@@ -662,7 +662,7 @@ You can now access your artist dashboard to:
 If you have any questions or need assistance, please don't hesitate to contact our support team.
 
 Best regards,
-VGM Music Team
+LokSetu Music Team
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 This is an automated message. Please do not reply to this email.
@@ -672,6 +672,59 @@ This is an automated message. Please do not reply to this email.
     // Open Gmail compose in new tab
     const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${successMessage.email}&su=${subject}&body=${body}`;
     window.open(gmailUrl, '_blank');
+  };
+
+  const handleBlockArtist = async (inquiry) => {
+    if (!inquiry || !inquiry.email) {
+      showNotificationMessage('Invalid inquiry data', 'error');
+      return;
+    }
+
+    const artistEmail = inquiry.email;
+    const sanitizedEmail = artistEmail.replace(/\./g, '_');
+    const currentStatus = inquiry.status || 'active';
+    const isCurrentlyDeactive = currentStatus === 'deactive';
+    const action = isCurrentlyDeactive ? 'activate' : 'deactivate';
+    const newStatus = isCurrentlyDeactive ? 'active' : 'deactive';
+
+    const confirmMessage = isCurrentlyDeactive
+      ? `Are you sure you want to ACTIVATE ${inquiry.fullName}?\n\nThis will restore login access and enable all features.`
+      : `Are you sure you want to DEACTIVATE ${inquiry.fullName}?\n\nThis will:\n• Prevent login access\n• Disable the account\n• Disable all artist features`;
+
+    if (!window.confirm(confirmMessage)) {
+      return;
+    }
+
+    try {
+      // Update artist status in database
+      const artistRef = ref(database, `artist/${sanitizedEmail}`);
+      await update(artistRef, {
+        status: newStatus,
+        statusUpdatedAt: new Date().toISOString(),
+        statusUpdatedBy: 'admin',
+        // Keep isBlocked for backward compatibility
+        isBlocked: newStatus === 'deactive',
+      });
+
+      // Also update the inquiry record
+      const inquiryRef = ref(database, `inquiries/${inquiry.id}`);
+      await update(inquiryRef, {
+        status: newStatus,
+        isBlocked: newStatus === 'deactive',
+      });
+
+      // Reload inquiries to reflect the change
+      await loadInquiries();
+
+      const successMessage = isCurrentlyDeactive
+        ? `✅ ${inquiry.fullName} has been ACTIVATED successfully. Account is now active.`
+        : `🚫 ${inquiry.fullName} has been DEACTIVATED successfully. Login access disabled.`;
+
+      showNotificationMessage(successMessage, 'success');
+    } catch (error) {
+      console.error('Error activating/deactivating artist:', error);
+      showNotificationMessage(`Failed to ${action} artist. Please try again.`, 'error');
+    }
   };
 
   const handleDeleteInquiry = async (inquiry) => {
@@ -1489,17 +1542,39 @@ This is an automated message. Please do not reply to this email.
                   }}
                 />
               </div>
-              <div className="filter-dropdown">
-                <label htmlFor="inquiry-filter" style={{ marginRight: 'var(--space-sm)', fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>Filter:</label>
-                <select
-                  id="inquiry-filter"
-                  className="filter-select"
-                  value={inquiryFilter}
-                  onChange={(e) => setInquiryFilter(e.target.value)}
+              <div className="inquiry-tabs" style={{ display: 'flex', gap: 'var(--space-sm)' }}>
+                <button
+                  className={`inquiry-tab-btn ${inquiryFilter === 'pending' ? 'active' : ''}`}
+                  onClick={() => setInquiryFilter('pending')}
+                  style={{
+                    padding: '10px 24px',
+                    borderRadius: '8px',
+                    border: inquiryFilter === 'pending' ? '2px solid var(--color-primary)' : '1px solid rgba(255, 255, 255, 0.1)',
+                    background: inquiryFilter === 'pending' ? 'var(--gradient-primary)' : 'rgba(255, 255, 255, 0.05)',
+                    color: 'white',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    transition: 'all 0.3s',
+                  }}
                 >
-                  <option value="pending">Pending</option>
-                  <option value="completed">Completed</option>
-                </select>
+                  Pending
+                </button>
+                <button
+                  className={`inquiry-tab-btn ${inquiryFilter === 'completed' ? 'active' : ''}`}
+                  onClick={() => setInquiryFilter('completed')}
+                  style={{
+                    padding: '10px 24px',
+                    borderRadius: '8px',
+                    border: inquiryFilter === 'completed' ? '2px solid var(--color-primary)' : '1px solid rgba(255, 255, 255, 0.1)',
+                    background: inquiryFilter === 'completed' ? 'var(--gradient-primary)' : 'rgba(255, 255, 255, 0.05)',
+                    color: 'white',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    transition: 'all 0.3s',
+                  }}
+                >
+                  Complete
+                </button>
               </div>
             </div>
             <div className="content-table">
@@ -1515,7 +1590,7 @@ This is an automated message. Please do not reply to this email.
                 </thead>
                 <tbody>
                   {(() => {
-                    const filteredInquiries = inquiries.filter(inquiry => {
+                    let filteredInquiries = inquiries.filter(inquiry => {
                       // Filter by status
                       if (inquiryFilter === 'pending') {
                         if (inquiry.status === 'completed') return false;
@@ -1536,6 +1611,15 @@ This is an automated message. Please do not reply to this email.
                       return true;
                     });
 
+                    // Sort: For completed, show latest first (reverse chronological)
+                    if (inquiryFilter === 'completed') {
+                      filteredInquiries = filteredInquiries.sort((a, b) => {
+                        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+                        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+                        return dateB - dateA; // Latest first
+                      });
+                    }
+
                     return filteredInquiries.length > 0 ? (
                       filteredInquiries.map(inquiry => (
                         <tr key={inquiry.id} onClick={() => handleInquiryClick(inquiry)} style={{ cursor: 'pointer' }}>
@@ -1554,9 +1638,16 @@ This is an automated message. Please do not reply to this email.
                             {inquiry.message || 'N/A'}
                           </td>
                           <td>
-                            <span className={`status-badge ${inquiry.status === 'completed' ? 'status-completed' : 'status-pending'}`}>
-                              {inquiry.status === 'completed' ? 'Completed' : 'Pending'}
-                            </span>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xs)' }}>
+                              <span className={`status-badge ${inquiry.status === 'completed' ? 'status-completed' : 'status-pending'}`}>
+                                {inquiry.status === 'completed' ? 'Completed' : 'Pending'}
+                              </span>
+                              {(inquiry.status === 'deactive' || inquiry.isBlocked) && (
+                                <span className="status-badge" style={{ background: '#dc2626', color: 'white', fontSize: '0.75rem' }}>
+                                  🔴 DEACTIVATED
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td onClick={(e) => e.stopPropagation()}>
                             {inquiry.status === 'completed' ? (
@@ -1566,7 +1657,7 @@ This is an automated message. Please do not reply to this email.
                                 onClick={() => handleViewInquiry(inquiry)}
                                 title="View Details"
                               >
-                                <Eye size={16} />
+                                <Eye size={20} />
                               </button>
                             ) : (
                               // Pending inquiry - show Assign/Create Account icon
@@ -1575,7 +1666,7 @@ This is an automated message. Please do not reply to this email.
                                 onClick={() => handleAssignPassword(inquiry)}
                                 title="Create Artist Account"
                               >
-                                <UserPlus size={16} />
+                                <UserPlus size={20} />
                               </button>
                             )}
                             <button
@@ -1583,15 +1674,26 @@ This is an automated message. Please do not reply to this email.
                               onClick={() => handleEditInquiry(inquiry)}
                               title="Edit Inquiry"
                             >
-                              <Edit size={16} />
+                              <Edit size={20} />
                             </button>
-                            <button
-                              className="btn-icon danger"
-                              onClick={() => handleDeleteInquiry(inquiry)}
-                              title="Delete Inquiry"
-                            >
-                              <Trash2 size={16} />
-                            </button>
+                            {inquiry.status === 'completed' && (
+                              <>
+                                <button
+                                  className={`btn-icon ${(inquiry.status === 'deactive' || inquiry.isBlocked) ? 'danger' : 'success'}`}
+                                  onClick={() => handleBlockArtist(inquiry)}
+                                  title={(inquiry.status === 'deactive' || inquiry.isBlocked) ? 'Click to Activate Artist' : 'Click to Deactivate Artist'}
+                                >
+                                  {(inquiry.status === 'deactive' || inquiry.isBlocked) ? <XCircle size={20} /> : <CheckCircle size={20} />}
+                                </button>
+                                <button
+                                  className="btn-icon danger"
+                                  onClick={() => handleDeleteInquiry(inquiry)}
+                                  title="Delete Inquiry"
+                                >
+                                  <Trash2 size={20} />
+                                </button>
+                              </>
+                            )}
                           </td>
                         </tr>
                       ))
@@ -1611,7 +1713,7 @@ This is an automated message. Please do not reply to this email.
                 </tbody>
               </table>
             </div>
-          </div>
+          </div >
         );
       default:
         return null;
@@ -1684,7 +1786,7 @@ This is an automated message. Please do not reply to this email.
         {!activeCard && (
           <div className="latest-inquiries-section">
             <h2 className="section-title">Latest Inquiry Emails</h2>
-            {inquiries.length > 0 ? (
+            {inquiries.filter(inquiry => inquiry.status !== 'completed').length > 0 ? (
               <div className="inquiry-table-container">
                 <table className="inquiry-table">
                   <thead>
@@ -1696,25 +1798,28 @@ This is an automated message. Please do not reply to this email.
                     </tr>
                   </thead>
                   <tbody>
-                    {inquiries.slice(0, 5).map((inquiry) => (
-                      <tr
-                        key={inquiry.id}
-                        onClick={() => {
-                          setCurrentInquiry(inquiry);
-                          setShowAssignModal(true);
-                        }}
-                        className="inquiry-row"
-                      >
-                        <td>{inquiry.fullName}</td>
-                        <td>{inquiry.subject}</td>
-                        <td>{inquiry.createdAt ? new Date(inquiry.createdAt).toLocaleDateString() : 'N/A'}</td>
-                        <td>
-                          <span className={`status-badge ${inquiry.status || 'pending'}`}>
-                            {inquiry.status === 'completed' ? 'Completed' : 'Pending'}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                    {inquiries
+                      .filter(inquiry => inquiry.status !== 'completed')
+                      .slice(0, 5)
+                      .map((inquiry) => (
+                        <tr
+                          key={inquiry.id}
+                          onClick={() => {
+                            setCurrentInquiry(inquiry);
+                            setShowAssignModal(true);
+                          }}
+                          className="inquiry-row"
+                        >
+                          <td>{inquiry.fullName}</td>
+                          <td>{inquiry.subject}</td>
+                          <td>{inquiry.createdAt ? new Date(inquiry.createdAt).toLocaleDateString() : 'N/A'}</td>
+                          <td>
+                            <span className={`status-badge ${inquiry.status || 'pending'}`}>
+                              {inquiry.status === 'completed' ? 'Completed' : 'Pending'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
                   </tbody>
                 </table>
               </div>
@@ -1881,11 +1986,11 @@ This is an automated message. Please do not reply to this email.
                       className="btn-send-email"
                       onClick={() => {
                         // Prepare email content
-                        const subject = encodeURIComponent('Your VGM Music Artist Account - Login Credentials');
+                        const subject = encodeURIComponent('Your LokSetu Music Artist Account - Login Credentials');
                         const body = encodeURIComponent(
                           `Dear ${editableData.fullName || currentInquiry.fullName},
 
-Welcome to VGM Music Platform! Your artist account has been created successfully.
+Welcome to LokSetu Music Platform! Your artist account has been created successfully.
 
 Here are your login credentials:
 
@@ -1910,7 +2015,7 @@ You can now access your artist dashboard to:
 If you have any questions or need assistance, please don't hesitate to contact our support team.
 
 Best regards,
-VGM Music Team
+LokSetu Music Team
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 This is an automated message. Please do not reply to this email.
@@ -3169,40 +3274,208 @@ This is an automated message. Please do not reply to this email.
         }
 
         @media (max-width: 768px) {
+          /* Force proper width containment */
+          .dashboard-layout {
+            overflow-x: hidden !important;
+            width: 100% !important;
+            max-width: 100vw !important;
+          }
+
+          .dashboard-main {
+            margin-left: 0 !important;
+            padding: var(--space-md) !important;
+            padding-top: 5rem !important;
+            width: 100% !important;
+            max-width: 100vw !important;
+            overflow-x: hidden !important;
+            box-sizing: border-box !important;
+          }
+
+          /* Stats grid - single column on mobile */
           .stats-grid,
           .stats-grid-3,
           .stats-grid-4 {
-            grid-template-columns: 1fr;
+            grid-template-columns: 1fr !important;
+            gap: var(--space-md) !important;
+            width: 100% !important;
+          }
+
+          /* Stat cards - proper mobile sizing */
+          .stat-card {
+            padding: var(--space-lg) !important;
+            margin: 0 !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
           }
 
           .stat-number {
-            font-size: 2.5rem;
+            font-size: 2rem !important;
           }
 
+          .stat-header h3 {
+            font-size: 0.875rem !important;
+          }
+
+          /* Cards and containers - no overflow */
+          .glass-card {
+            width: 100% !important;
+            max-width: 100% !important;
+            padding: var(--space-md) !important;
+            box-sizing: border-box !important;
+            overflow: hidden !important;
+          }
+
+          /* Table containers - horizontal scroll */
+          .table-container {
+            width: 100% !important;
+            max-width: 100% !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch !important;
+            border-radius: var(--radius-lg) !important;
+          }
+
+          .table {
+            min-width: 600px !important;
+          }
+
+          /* Inquiry modal - mobile friendly */
           .inquiry-modal-content {
-            max-width: 100%;
-            max-height: 100vh;
-            border-radius: 0;
+            max-width: 100% !important;
+            width: 100% !important;
+            max-height: 95vh !important;
+            border-radius: var(--radius-lg) !important;
+            margin: var(--space-sm) !important;
+            padding: var(--space-md) !important;
           }
 
           .info-grid {
-            grid-template-columns: 1fr;
+            grid-template-columns: 1fr !important;
+            gap: var(--space-md) !important;
           }
 
+          /* Modal sections */
           .modal-header,
           .modal-body,
           .modal-footer {
-            padding: var(--space-lg);
+            padding: var(--space-md) !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+          }
+
+          .modal-header h2 {
+            font-size: 1.25rem !important;
           }
 
           .modal-footer {
-            flex-direction: column-reverse;
+            flex-direction: column-reverse !important;
+            gap: var(--space-sm) !important;
           }
 
+          /* Buttons - full width on mobile */
           .btn-cancel,
-          .btn-create {
-            width: 100%;
-            justify-content: center;
+          .btn-create,
+          .btn-primary,
+          .btn-success,
+          .btn-danger {
+            width: 100% !important;
+            justify-content: center !important;
+            padding: 0.875rem 1.5rem !important;
+            font-size: 0.9375rem !important;
+          }
+
+          /* Action buttons - touch friendly */
+          .action-btn {
+            min-width: 40px !important;
+            min-height: 40px !important;
+            padding: 0.625rem !important;
+          }
+
+          /* Search and filters - stack properly */
+          .search-box {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin-bottom: var(--space-md) !important;
+          }
+
+          .filter-buttons {
+            flex-wrap: wrap !important;
+            gap: var(--space-sm) !important;
+          }
+
+          .filter-btn {
+            flex: 1 1 calc(50% - var(--space-sm)) !important;
+            min-width: 120px !important;
+          }
+
+          /* Dashboard header */
+          .dashboard-header {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: var(--space-md) !important;
+            margin-bottom: var(--space-lg) !important;
+            padding-bottom: var(--space-md) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+          }
+
+          .dashboard-header h1 {
+            font-size: 1.75rem !important;
+          }
+
+          .text-secondary {
+            font-size: 0.875rem !important;
+          }
+
+          /* Song details cards - proper spacing */
+          .song-details {
+            gap: var(--space-sm) !important;
+          }
+
+          .song-icon {
+            width: 40px !important;
+            height: 40px !important;
+            min-width: 40px !important;
+          }
+
+          /* Form groups */
+          .form-group {
+            margin-bottom: var(--space-md) !important;
+          }
+
+          .form-grid {
+            grid-template-columns: 1fr !important;
+          }
+
+          /* No horizontal scroll */
+          * {
+            max-width: 100% !important;
+          }
+
+          /* Ensure images don't overflow */
+          img {
+            max-width: 100% !important;
+            height: auto !important;
+          }
+
+          /* Badge sizing */
+          .badge {
+            font-size: 0.6875rem !important;
+            padding: 0.25rem 0.625rem !important;
+          }
+
+          /* Notice banners */
+          .notice-banner {
+            font-size: 0.875rem !important;
+            padding: var(--space-md) !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+          }
+
+          /* Notification toast - mobile position */
+          .notification-toast {
+            top: 1rem !important;
+            right: 1rem !important;
+            left: 1rem !important;
+            max-width: calc(100vw - 2rem) !important;
           }
         }
 

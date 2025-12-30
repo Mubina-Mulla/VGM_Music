@@ -6,32 +6,32 @@ const UserApprovals = () => {
   const [selectedUser, setSelectedUser] = useState(null);
   const [rejectionReason, setRejectionReason] = useState('');
 
-  const initialDemoUsers = [
-    {
-      id: 1,
-      name: 'Rahul Sharma',
-      email: 'rahul@example.com',
-      phone: '+91 98765 43210',
-      pan: 'ABCDE1234F',
-      aadhar: '1234 5678 9012',
-      bankAccount: '1234567890',
-      ifsc: 'SBIN0001234',
-      status: 'pending',
-      registeredDate: '2024-02-15'
-    },
-    {
-      id: 2,
-      name: 'Priya Patel',
-      email: 'priya@example.com',
-      phone: '+91 98765 43211',
-      pan: 'BCDEF2345G',
-      aadhar: '2345 6789 0123',
-      bankAccount: '2345678901',
-      ifsc: 'HDFC0001234',
-      status: 'pending',
-      registeredDate: '2024-02-14'
-    },
-  ];
+  // const initialDemoUsers = [
+  //   {
+  //     id: 1,
+  //     name: 'Rahul Sharma',
+  //     email: 'rahul@example.com',
+  //     phone: '+91 98765 43210',
+  //     pan: 'ABCDE1234F',
+  //     aadhar: '1234 5678 9012',
+  //     bankAccount: '1234567890',
+  //     ifsc: 'SBIN0001234',
+  //     status: 'pending',
+  //     registeredDate: '2024-02-15'
+  //   },
+  //   {
+  //     id: 2,
+  //     name: 'Priya Patel',
+  //     email: 'priya@example.com',
+  //     phone: '+91 98765 43211',
+  //     pan: 'BCDEF2345G',
+  //     aadhar: '2345 6789 0123',
+  //     bankAccount: '2345678901',
+  //     ifsc: 'HDFC0001234',
+  //     status: 'pending',
+  //     registeredDate: '2024-02-14'
+  //   },
+  // ];
 
   const [users, setUsers] = useState(() => {
     // Load pending users from localStorage on initial mount

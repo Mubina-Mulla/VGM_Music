@@ -817,6 +817,232 @@ const MasterData = () => {
                         color: white;
                         word-break: break-word;
                     }
+
+                    /* ===== MOBILE RESPONSIVE STYLES ===== */
+                    @media (max-width: 768px) {
+                        /* Force proper width containment */
+                        .dashboard-main {
+                            margin-left: 0 !important;
+                            padding: var(--space-md) !important;
+                            padding-top: 5rem !important;
+                            width: 100% !important;
+                            max-width: 100vw !important;
+                            overflow-x: hidden !important;
+                            box-sizing: border-box !important;
+                        }
+
+                        /* Dashboard header - proper sizing */
+                        .dashboard-header {
+                            margin-bottom: var(--space-lg) !important;
+                        }
+
+                        .dashboard-header h1 {
+                            font-size: 1.5rem !important;
+                            line-height: 1.3 !important;
+                            word-break: break-word !important;
+                        }
+
+                        /* Master data grid - single column */
+                        .master-data-grid {
+                            grid-template-columns: 1fr !important;
+                            gap: var(--space-md) !important;
+                            margin-top: var(--space-lg) !important;
+                        }
+
+                        /* Cards - proper mobile sizing */
+                        .master-data-card {
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            box-sizing: border-box !important;
+                        }
+
+                        /* Card header - stack on mobile */
+                        .card-header {
+                            padding: var(--space-lg) !important;
+                            flex-direction: column !important;
+                            align-items: flex-start !important;
+                            gap: var(--space-sm) !important;
+                        }
+
+                        .card-header h2 {
+                            font-size: 1.25rem !important;
+                        }
+
+                        .card-header p {
+                            font-size: 0.8125rem !important;
+                        }
+
+                        /* Horizontal assignment form - stack on mobile */
+                        .assignment-form-horizontal {
+                            flex-direction: column !important;
+                            padding: var(--space-md) !important;
+                            gap: var(--space-md) !important;
+                            align-items: stretch !important;
+                        }
+
+                        .form-group-horizontal {
+                            width: 100% !important;
+                        }
+
+                        .form-label-horizontal {
+                            font-size: 0.75rem !important;
+                        }
+
+                        .form-select-horizontal {
+                            width: 100% !important;
+                            font-size: 16px !important; /* Prevent iOS zoom */
+                            padding: 0.875rem 1rem !important;
+                        }
+
+                        /* Buttons - full width on mobile */
+                        .btn-assign-horizontal,
+                        .btn-primary {
+                            width: 100% !important;
+                            justify-content: center !important;
+                            padding: 0.875rem 1.5rem !important;
+                            font-size: 0.9375rem !important;
+                        }
+
+                        /* Labels grid - single column on small screens */
+                        .labels-grid-section {
+                            padding: var(--space-md) !important;
+                        }
+
+                        .labels-grid {
+                            grid-template-columns: 1fr !important;
+                            gap: var(--space-sm) !important;
+                        }
+
+                        /* Label cards - full width */
+                        .label-card {
+                            padding: var(--space-md) !important;
+                            width: 100% !important;
+                            box-sizing: border-box !important;
+                        }
+
+                        .label-card-name {
+                            font-size: 0.875rem !important;
+                            overflow: hidden !important;
+                            text-overflow: ellipsis !important;
+                        }
+
+                        /* Remove buttons - touch friendly */
+                        .btn-remove-assignment,
+                        .btn-remove {
+                            min-width: 40px !important;
+                            min-height: 40px !important;
+                            padding: 0.625rem !important;
+                        }
+
+                        /* Assignments list section */
+                        .assignments-list-section {
+                            padding: var(--space-md) !important;
+                        }
+
+                        .assignments-header {
+                            flex-direction: column !important;
+                            align-items: flex-start !important;
+                            gap: var(--space-sm) !important;
+                        }
+
+                        .assignments-header h3 {
+                            font-size: 1rem !important;
+                        }
+
+                        .assignments-count {
+                            font-size: 0.75rem !important;
+                            padding: 0.375rem 0.75rem !important;
+                        }
+
+                        /* Assignments grid - single column */
+                        .assignments-grid {
+                            grid-template-columns: 1fr !important;
+                            gap: var(--space-sm) !important;
+                        }
+
+                        /* Assignment cards - stack elements */
+                        .assignment-card {
+                            flex-direction: column !important;
+                            align-items: flex-start !important;
+                            padding: var(--space-md) !important;
+                            gap: var(--space-sm) !important;
+                        }
+
+                        .assignment-artist-info {
+                            width: 100% !important;
+                        }
+
+                        .assignment-artist-name {
+                            font-size: 0.875rem !important;
+                        }
+
+                        .assignment-artist-email {
+                            font-size: 0.75rem !important;
+                            overflow: hidden !important;
+                            text-overflow: ellipsis !important;
+                            white-space: nowrap !important;
+                            max-width: 100% !important;
+                        }
+
+                        .assignment-label-badge {
+                            font-size: 0.75rem !important;
+                            padding: 0.5rem 0.875rem !important;
+                        }
+
+                        /* Notification - better mobile positioning */
+                        .notification {
+                            top: 1rem !important;
+                            right: 1rem !important;
+                            left: 1rem !important;
+                            max-width: calc(100vw - 2rem) !important;
+                            font-size: 0.875rem !important;
+                        }
+
+                        /* Loading container */
+                        .loading-container {
+                            padding: 2rem !important;
+                        }
+
+                        /* Empty state */
+                        .empty-state {
+                            padding: 2rem 1rem !important;
+                            font-size: 0.875rem !important;
+                        }
+
+                        /* Universal width fix */
+                        * {
+                            max-width: 100% !important;
+                        }
+                    }
+
+                    /* Extra small devices */
+                    @media (max-width: 480px) {
+                        .dashboard-header h1 {
+                            font-size: 1.25rem !important;
+                        }
+
+                        .card-header {
+                            padding: var(--space-md) !important;
+                        }
+
+                        .card-header h2 {
+                            font-size: 1.125rem !important;
+                        }
+
+                        .assignment-form-horizontal {
+                            padding: var(--space-sm) !important;
+                        }
+
+                        .labels-grid-section,
+                        .assignments-list-section {
+                            padding: var(--space-sm) !important;
+                        }
+
+                        .label-card,
+                        .assignment-card {
+                            padding: var(--space-sm) !important;
+                        }
+                    }
                 `}</style>
             </main>
         </div>

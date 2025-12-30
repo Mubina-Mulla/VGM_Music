@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MapPin, Phone, Mail, Clock, Send } from 'lucide-react';
+import { MapPin, Phone, Mail, Send } from 'lucide-react';
 import { database } from '../../../firebase';
 import { ref, set, serverTimestamp } from 'firebase/database';
 import Navbar from '../../components/Navbar';
@@ -197,8 +197,8 @@ const ContactPage = ({ embedded = false }) => {
                   <div className="info-content">
                     <h3>Address</h3>
                     <p>
-                      123 Music Street,<br />
-                      Distribution City, MC 12345
+                      Sangli - Miraj - Kupawad,<br />
+                      Sangli 416414
                     </p>
                   </div>
                 </div>
@@ -209,7 +209,7 @@ const ContactPage = ({ embedded = false }) => {
                   </div>
                   <div className="info-content">
                     <h3>Phone</h3>
-                    <p>+91 98765 43210</p>
+                    <p>+91 7020650501</p>
                   </div>
                 </div>
 
@@ -219,20 +219,7 @@ const ContactPage = ({ embedded = false }) => {
                   </div>
                   <div className="info-content">
                     <h3>Email</h3>
-                    <p>info@vgmmusic.com</p>
-                  </div>
-                </div>
-
-                <div className="info-item">
-                  <div className="info-icon">
-                    <Clock size={24} />
-                  </div>
-                  <div className="info-content">
-                    <h3>Business Hours</h3>
-                    <p>
-                      Mon - Fri: 9:00 AM - 6:00 PM<br />
-                      Sat: 10:00 AM - 4:00 PM
-                    </p>
+                    <p>Loksetumedia@gmail.com</p>
                   </div>
                 </div>
               </div>

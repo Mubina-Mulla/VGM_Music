@@ -103,9 +103,39 @@ const TermsOfServicePage = () => {
               </div>
             </section>
 
+            {/* Registration and Login Process */}
+            <section className="terms-section">
+              <h2 className="section-title">7. Registration and Login Process</h2>
+              <div className="section-content">
+                <p>
+                  To register on this platform, the user must first complete the <strong>Contact Form</strong> by providing accurate and complete information.
+                </p>
+                <p>
+                  After successful submission of the Contact Form, the platform will send the login credentials to the user's registered email address. This email will contain the user's <strong>Username (email ID)</strong> and <strong>Password</strong>.
+                </p>
+                <p>
+                  Once the email is received, the user can visit the official website of the platform and log in (Sign In) using the provided Username and Password. Upon successful login, the user's login access will be activated.
+                </p>
+                <p>
+                  It is the responsibility of the user to ensure that the email address provided during registration is valid and active. The platform shall not be responsible for any failure in receiving login credentials due to incorrect, invalid, or incomplete email information provided by the user.
+                </p>
+
+                <h3>⚠️ Additional Terms and Conditions</h3>
+                <p>
+                  The user is solely responsible for maintaining the confidentiality of their login credentials.
+                </p>
+                <p>
+                  The user must not share their Username or Password with any third party.
+                </p>
+                <p>
+                  The platform reserves the right to modify, update, or change the login process or related terms and conditions at any time without prior notice, as deemed necessary.
+                </p>
+              </div>
+            </section>
+
             {/* Governing Law */}
             <section className="terms-section">
-              <h2 className="section-title">6. Governing Law</h2>
+              <h2 className="section-title">8. Governing Law</h2>
               <div className="section-content">
                 <p>
                   These Terms shall be governed by and construed in accordance with the laws of India. Any disputes shall be resolved through binding arbitration in India.

@@ -97,7 +97,7 @@ const LoginPage = () => {
               <Music size={40} strokeWidth={2.5} />
             </div>
             <h1>Welcome Back</h1>
-            <p>Sign in to your VGM Music account</p>
+            <p>Sign in to your LokSetu Music account</p>
           </div>
 
           {error && (
@@ -144,7 +144,7 @@ const LoginPage = () => {
           </form>
 
           <div className="auth-footer">
-            Don't have an account? <Link to="/register">Register as Super Admin</Link>
+            Don't have an account? <a href="/#contact" onClick={(e) => { e.preventDefault(); window.location.href = '/#contact'; }}>Please Contact Us</a>
           </div>
 
         </div>
@@ -300,7 +300,8 @@ const LoginPage = () => {
         }
 
         .auth-footer a:hover {
-          text-decoration: underline;
+          color: #D44CBB;
+          text-decoration: none;
         }
       `}</style>
     </div>
