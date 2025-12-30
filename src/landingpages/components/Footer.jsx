@@ -39,8 +39,8 @@ const Footer = () => {
           <div className="landing-footer-right">
             <h3>Contact</h3>
             <p>
-              Phone: +91 98765 43210<br />
-              Email: info@vgmmusic.com
+              Phone: +91 7020650501<br />
+              Email: Loksetumedia@gmail.com
             </p>
             <div className="social-media-icons">
               <a
