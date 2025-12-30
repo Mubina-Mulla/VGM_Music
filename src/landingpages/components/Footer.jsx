@@ -12,8 +12,8 @@ const Footer = () => {
           <div className="landing-footer-left">
             <h3>Address</h3>
             <p>
-              123 Digital Street,<br />
-              Marketing City, DM 45678<br />
+              Sangli - Miraj - Kupawad,<br />
+              Sangli 416414<br />
               India
             </p>
           </div>
