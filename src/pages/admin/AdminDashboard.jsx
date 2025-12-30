@@ -1245,6 +1245,30 @@ This is an automated message. Please do not reply to this email.
       alert(`💰 Payment for "${song.title}"\n\nArtist: ${song.primaryArtist || song.artistName}\nEmail: ${song.artistEmail || song.uploadedBy}\n\nPayment feature coming soon!`);
     };
 
+    // Handler for deleting pending payment
+    const handleDeletePendingSong = async (song) => {
+      const confirmDelete = window.confirm(
+        `⚠️ Are you sure you want to permanently delete this pending payment?\n\nSong: ${song.title}\nArtist: ${song.primaryArtist || song.artistName}\n\nThis action cannot be undone!`
+      );
+
+      if (!confirmDelete) return;
+
+      try {
+        // Delete from Firebase
+        const songRef = ref(database, `songs/${song.id}`);
+        await remove(songRef);
+
+        // Update local state
+        const updated = pendingSongs.filter(s => s.id !== song.id);
+        setPendingSongs(updated);
+
+        alert(`✅ Successfully deleted "${song.title}" from pending payments`);
+      } catch (error) {
+        console.error('Error deleting pending song:', error);
+        alert(`❌ Failed to delete song. Please try again.`);
+      }
+    };
+
     // Handler for downloading song
     const handleDownloadSong = async (song) => {
       let audioURL = song.audioFileURL;
@@ -1379,14 +1403,23 @@ This is an automated message. Please do not reply to this email.
                         <td>{song.label || 'Independent'}</td>
                         <td>{song.genre}</td>
                         <td onClick={(e) => e.stopPropagation()}>
-                          <button
-                            className="btn btn-sm btn-primary"
-                            onClick={() => handleSongClick(song)}
-                            title="View Details & Approve/Reject"
-                          >
-                            <Music size={16} />
-                            View Details
-                          </button>
+                          <div style={{ display: 'flex', gap: '0.5rem' }}>
+                            <button
+                              className="btn btn-sm btn-primary"
+                              onClick={() => handleSongClick(song)}
+                              title="View Details & Approve/Reject"
+                            >
+                              <Music size={16} />
+                              View Details
+                            </button>
+                            <button
+                              className="btn-icon danger"
+                              onClick={() => handleDeletePendingSong(song)}
+                              title="Delete Pending Payment"
+                            >
+                              <Trash2 size={20} />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))

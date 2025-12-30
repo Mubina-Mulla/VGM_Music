@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Sidebar from '../../components/Sidebar';
 import { ToastContainer, useToast } from '../../components/Toast';
-import { DollarSign, Check, X, Clock, User, Music, ChevronDown, ChevronUp, Search, Eye, FileDown } from 'lucide-react';
+import { DollarSign, Check, X, Clock, User, Music, ChevronDown, ChevronUp, Search, Eye, FileDown, Trash2 } from 'lucide-react';
 import { database, storage } from '../../firebase';
-import { ref, get, update, set, push, onValue } from 'firebase/database';
+import { ref, get, update, set, push, onValue, remove } from 'firebase/database';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 const PaymentRequests = () => {
@@ -478,6 +478,43 @@ const PaymentRequests = () => {
         }
     };
 
+    const handleDeletePaymentRequest = async (request) => {
+        const confirmDelete = confirm(
+            `⚠️ Are you sure you want to permanently delete this payment request?\n\nArtist: ${request.artistName}\nSong: ${request.songName}\nAmount: ₹${request.amount?.toLocaleString()}\n\nThis action cannot be undone!`
+        );
+
+        if (!confirmDelete) return;
+
+        try {
+            const requestRef = ref(database, `paymentRequests/${request.emailKey}/${request.songKey}`);
+            await remove(requestRef);
+
+            showToast(`✅ Payment request deleted successfully`, 'success');
+            fetchRequests();
+        } catch (error) {
+            console.error('Error deleting payment request:', error);
+            showToast('❌ Failed to delete payment request', 'error');
+        }
+    };
+
+    const handleDeleteApprovedSong = async (song) => {
+        const confirmDelete = confirm(
+            `⚠️ Are you sure you want to permanently delete this song record?\n\nArtist: ${song.primaryArtist || song.artistName}\nSong: ${song.title}\n\nThis action cannot be undone!`
+        );
+
+        if (!confirmDelete) return;
+
+        try {
+            const songRef = ref(database, `songs/${song.id}`);
+            await remove(songRef);
+
+            showToast(`✅ Song deleted successfully`, 'success');
+        } catch (error) {
+            console.error('Error deleting song:', error);
+            showToast('❌ Failed to delete song', 'error');
+        }
+    };
+
     const startEditingAmount = (request) => {
         setEditingRequestId(request.id);
         setInlineEditAmount(request.amount.toString());
@@ -932,7 +969,7 @@ const PaymentRequests = () => {
                                         <th>Song</th>
                                         <th>Amount</th>
                                         <th>Status</th>
-                                        <th>Action</th>
+                                        {/* <th>Action</th> */}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -960,23 +997,32 @@ const PaymentRequests = () => {
                                                     {request.status}
                                                 </span>
                                             </td>
-                                            <td>
+                                            {/* <td>
                                                 {request.status === 'pending' && (
-                                                    <button
-                                                        className="btn-success btn-sm"
-                                                        onClick={() => markAsPaid(request)}
-                                                        title="Process Payment"
-                                                    >
-                                                        <Check size={16} />
-                                                        Process
-                                                    </button>
+                                                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                                        <button
+                                                            className="btn-success btn-sm"
+                                                            onClick={() => markAsPaid(request)}
+                                                            title="Process Payment"
+                                                        >
+                                                            <Check size={16} />
+                                                            Process
+                                                        </button>
+                                                        <button
+                                                            className="btn-danger btn-sm"
+                                                            onClick={() => handleDeletePaymentRequest(request)}
+                                                            title="Delete Payment Request"
+                                                        >
+                                                            <Trash2 size={16} />
+                                                        </button>
+                                                    </div>
                                                 )}
                                                 {request.status === 'paid' && (
                                                     <span style={{ color: 'var(--color-success)', fontSize: '0.875rem' }}>
                                                         ✓ Completed
                                                     </span>
                                                 )}
-                                            </td>
+                                            </td> */}
                                         </tr>
                                     ))}
                                 </tbody>
@@ -1042,7 +1088,7 @@ const PaymentRequests = () => {
                                         Completed
                                     </button>
                                 </div>
-                                {pendingRequests.length > 0 && (
+                                {false && pendingRequests.length > 0 && (
                                     <button
                                         onClick={clearAllPendingRequests}
                                         style={{
@@ -1084,7 +1130,7 @@ const PaymentRequests = () => {
                                         <th>Song</th>
                                         <th>Amount</th>
                                         <th>Status</th>
-                                        <th>Action</th>
+                                        {/* <th>Action</th> */}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1111,16 +1157,25 @@ const PaymentRequests = () => {
                                             <td>
                                                 <span className="badge badge-warning">Pending</span>
                                             </td>
-                                            <td>
-                                                <button
-                                                    className="btn-success btn-sm"
-                                                    onClick={() => markAsPaid(request)}
-                                                    title="Process Payment"
-                                                >
-                                                    <Check size={16} />
-                                                    Process
-                                                </button>
-                                            </td>
+                                            {/* <td>
+                                                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                                    <button
+                                                        className="btn-success btn-sm"
+                                                        onClick={() => markAsPaid(request)}
+                                                        title="Process Payment"
+                                                    >
+                                                        <Check size={16} />
+                                                        Process
+                                                    </button>
+                                                    <button
+                                                        className="btn-danger btn-sm"
+                                                        onClick={() => handleDeletePaymentRequest(request)}
+                                                        title="Delete Payment Request"
+                                                    >
+                                                        <Trash2 size={16} />
+                                                    </button>
+                                                </div>
+                                            </td> */}
                                         </tr>
                                     ))}
 
@@ -1149,17 +1204,26 @@ const PaymentRequests = () => {
                                                 <td>
                                                     <span className="badge badge-warning">Pending</span>
                                                 </td>
-                                                <td>
-                                                    <button
-                                                        className="btn-success btn-sm"
-                                                        onClick={() => handleMakePayment(song)}
-                                                        title="Make Payment"
-                                                        style={{ background: 'var(--color-purple)', borderColor: 'var(--color-purple)' }}
-                                                    >
-                                                        <DollarSign size={16} />
-                                                        Pay Now
-                                                    </button>
-                                                </td>
+                                                {/* <td>
+                                                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                                        <button
+                                                            className="btn-success btn-sm"
+                                                            onClick={() => handleMakePayment(song)}
+                                                            title="Make Payment"
+                                                            style={{ background: 'var(--color-purple)', borderColor: 'var(--color-purple)' }}
+                                                        >
+                                                            <DollarSign size={16} />
+                                                            Pay Now
+                                                        </button>
+                                                        <button
+                                                            className="btn-danger btn-sm"
+                                                            onClick={() => handleDeleteApprovedSong(song)}
+                                                            title="Delete Song"
+                                                        >
+                                                            <Trash2 size={16} />
+                                                        </button>
+                                                    </div>
+                                                </td> */}
                                             </tr>
                                         ))}
 
@@ -1267,7 +1331,7 @@ const PaymentRequests = () => {
                                         <th>Song</th>
                                         <th>Amount</th>
                                         <th>Status</th>
-                                        <th>Action</th>
+                                        {/* <th>Action</th> */}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1297,23 +1361,32 @@ const PaymentRequests = () => {
                                                     {request.status}
                                                 </span>
                                             </td>
-                                            <td>
+                                            {/* <td>
                                                 {request.status === 'pending' && (
-                                                    <button
-                                                        className="btn-success btn-sm"
-                                                        onClick={() => markAsPaid(request)}
-                                                        title="Process Payment"
-                                                    >
-                                                        <Check size={16} />
-                                                        Process
-                                                    </button>
+                                                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                                        <button
+                                                            className="btn-success btn-sm"
+                                                            onClick={() => markAsPaid(request)}
+                                                            title="Process Payment"
+                                                        >
+                                                            <Check size={16} />
+                                                            Process
+                                                        </button>
+                                                        <button
+                                                            className="btn-danger btn-sm"
+                                                            onClick={() => handleDeletePaymentRequest(request)}
+                                                            title="Delete Payment Request"
+                                                        >
+                                                            <Trash2 size={16} />
+                                                        </button>
+                                                    </div>
                                                 )}
                                                 {request.status === 'paid' && (
                                                     <span style={{ color: 'var(--color-success)', fontSize: '0.875rem' }}>
                                                         ✓ Completed
                                                     </span>
                                                 )}
-                                            </td>
+                                            </td> */}
                                         </tr>
                                     ))}
                                 </tbody>
@@ -1333,7 +1406,7 @@ const PaymentRequests = () => {
                                         <th>Paid To (Artist)</th>
                                         <th>Amount</th>
                                         <th>Payment Mode</th>
-                                        <th>Action</th>
+                                        {/* <th>Action</th> */}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1408,7 +1481,7 @@ const PaymentRequests = () => {
                                                             {latestPayment.paymentMode || 'Bank Transfer'}
                                                         </span>
                                                     </td>
-                                                    <td>
+                                                    {/* <td>
                                                         <button
                                                             className="btn btn-sm"
                                                             onClick={() => handleViewPaymentDetails(latestPayment)}
@@ -1423,7 +1496,7 @@ const PaymentRequests = () => {
                                                             <Eye size={16} style={{ marginRight: '0.5rem' }} />
                                                             View
                                                         </button>
-                                                    </td>
+                                                    </td> */}
                                                 </tr>
                                             </React.Fragment>
                                         );
@@ -1444,7 +1517,7 @@ const PaymentRequests = () => {
                                         <th>Song Title</th>
                                         <th>Artist</th>
                                         <th>Genre</th>
-                                        <th>Action</th>
+                                        {/* <th>Action</th> */}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1468,7 +1541,7 @@ const PaymentRequests = () => {
                                                 </div>
                                             </td>
                                             <td>{song.genre}</td>
-                                            <td>
+                                            {/* <td>
                                                 <button
                                                     className="btn-primary btn-sm"
                                                     onClick={() => handleMakePayment(song)}
@@ -1476,7 +1549,7 @@ const PaymentRequests = () => {
                                                     <DollarSign size={16} />
                                                     Pay
                                                 </button>
-                                            </td>
+                                            </td> */}
                                         </tr>
                                     ))}
                                 </tbody>
@@ -1812,7 +1885,7 @@ const PaymentRequests = () => {
                                                 <th>Song</th>
                                                 <th>Amount</th>
                                                 <th>Mode</th>
-                                                <th>Action</th>
+                                                {/* <th>Action</th> */}
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -1844,7 +1917,7 @@ const PaymentRequests = () => {
                                                             {payment.paymentMode || 'Bank Transfer'}
                                                         </span>
                                                     </td>
-                                                    <td>
+                                                    {/* <td>
                                                         <button
                                                             className="btn btn-sm"
                                                             onClick={() => {
@@ -1863,7 +1936,7 @@ const PaymentRequests = () => {
                                                             <Eye size={16} style={{ marginRight: '0.5rem' }} />
                                                             View
                                                         </button>
-                                                    </td>
+                                                    </td> */}
                                                 </tr>
                                             ))}
                                         </tbody>
