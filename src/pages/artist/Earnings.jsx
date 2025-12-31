@@ -724,6 +724,7 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                                         <th>Month</th>
                                         <th>Amount</th>
                                         <th>Payment Date</th>
+                                        <th>Payment Mode</th>
                                         <th>Status</th>
                                         <th>Action</th>
                                     </tr>
@@ -733,6 +734,7 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                                         // Skeleton loader
                                         [...Array(3)].map((_, idx) => (
                                             <tr key={idx}>
+                                                <td><div className="skeleton skeleton-text"></div></td>
                                                 <td><div className="skeleton skeleton-text"></div></td>
                                                 <td><div className="skeleton skeleton-text"></div></td>
                                                 <td><div className="skeleton skeleton-text"></div></td>
@@ -782,7 +784,7 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                                             }
                                             return true;
                                         }).length > 0 ? null : (
-                                            <tr><td colSpan="5" style={{ textAlign: 'center' }}>
+                                            <tr><td colSpan="6" style={{ textAlign: 'center' }}>
                                                 {searchTerm || statusFilter !== 'all' || selectedDate ? 'No Payment found matching filters' : 'No payment requests yet'}
                                             </td></tr>
                                         )
@@ -820,6 +822,8 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                                                         {song.title}
                                                     </div>
                                                 </td>
+                                                <td></td>
+                                                <td></td>
                                                 <td></td>
                                                 <td></td>
                                                 <td></td>
@@ -867,6 +871,18 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                                             </td>
                                             <td><span className="earnings-amount">₹{(payment.amount || 0).toLocaleString()}</span></td>
                                             <td>{payment.requestedAt ? new Date(payment.requestedAt).toLocaleDateString() : '—'}</td>
+                                            <td>
+                                                <span style={{
+                                                    padding: '4px 12px',
+                                                    borderRadius: '6px',
+                                                    background: 'rgba(168, 85, 247, 0.2)',
+                                                    color: 'var(--color-primary)',
+                                                    fontSize: '0.875rem',
+                                                    fontWeight: '500'
+                                                }}>
+                                                    {payment.paymentMode || 'N/A'}
+                                                </span>
+                                            </td>
                                             <td>
                                                 {payment.status === 'pending' && <span className="badge badge-warning">Pending</span>}
                                                 {payment.status === 'paid' && <span className="badge badge-success">Paid</span>}

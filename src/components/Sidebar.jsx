@@ -19,7 +19,8 @@ import {
   Menu,
   X,
   Youtube,
-  Database
+  Database,
+  FileText
 } from 'lucide-react';
 
 const Sidebar = ({ role = 'artist' }) => {
@@ -74,6 +75,7 @@ const Sidebar = ({ role = 'artist' }) => {
     { to: '/admin/cms', icon: Youtube, label: 'CMS Management' },
     { to: '/admin/content', icon: Trash2, label: 'Content Management' },
     { to: '/admin/master-data', icon: Database, label: 'Labels' },
+    { to: '/admin/reports', icon: FileText, label: 'Reports' },
   ];
 
   const links = role === 'artist' ? artistLinks : adminLinks;

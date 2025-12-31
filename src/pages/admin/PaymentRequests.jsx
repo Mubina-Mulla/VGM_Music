@@ -45,6 +45,8 @@ const PaymentRequests = () => {
     const [selectedArtist, setSelectedArtist] = useState('');
     const [paymentMonth, setPaymentMonth] = useState('');
     const [bulkPaymentAmount, setBulkPaymentAmount] = useState('');
+    const [bulkPaymentMode, setBulkPaymentMode] = useState('Bank Transfer');
+    const [bulkPaymentNote, setBulkPaymentNote] = useState('');
     const [csvFile, setCsvFile] = useState(null);
     const csvFileInputRef = useRef(null); // Ref to reset file input
 
@@ -321,7 +323,8 @@ const PaymentRequests = () => {
                 songTitle: `Payment - ${paymentMonth}`, // Display in earnings table
                 requestedAt: new Date().toISOString(),
                 status: 'pending', // Artist needs to accept
-                paymentMode: 'Bank Transfer',
+                paymentMode: bulkPaymentMode,
+                notes: bulkPaymentNote,
                 initiatedBy: 'Admin',
                 csvFile: csvFileName,
                 csvFileURL: csvFileURL, // Download URL for artist
@@ -344,6 +347,8 @@ const PaymentRequests = () => {
             setSelectedArtist('');
             setPaymentMonth('');
             setBulkPaymentAmount('');
+            setBulkPaymentMode('Bank Transfer');
+            setBulkPaymentNote('');
             setCsvFile(null);
 
             // Reset file input field
@@ -1712,6 +1717,36 @@ const PaymentRequests = () => {
                                         style={{ padding: '0.75rem' }}
                                     />
                                 </div>
+
+                                {/* Payment Mode */}
+                                <div className="form-group-new">
+                                    <label className="form-label-new">PAYMENT MODE *</label>
+                                    <select
+                                        className="form-input-new"
+                                        value={bulkPaymentMode}
+                                        onChange={(e) => setBulkPaymentMode(e.target.value)}
+                                        required
+                                    >
+                                        <option value="Bank Transfer">Bank Transfer</option>
+                                        <option value="UPI">UPI</option>
+                                        <option value="Cash">Cash</option>
+                                        <option value="Cheque">Cheque</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+
+                                {/* Notes */}
+                                <div className="form-group-new" style={{ gridColumn: 'span 2' }}>
+                                    <label className="form-label-new">NOTES (OPTIONAL)</label>
+                                    <textarea
+                                        className="form-input-new"
+                                        placeholder="Add any notes about this payment"
+                                        value={bulkPaymentNote}
+                                        onChange={(e) => setBulkPaymentNote(e.target.value)}
+                                        rows="2"
+                                        style={{ resize: 'vertical' }}
+                                    />
+                                </div>
                             </div>
 
                             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
@@ -1722,6 +1757,8 @@ const PaymentRequests = () => {
                                         setSelectedArtist('');
                                         setPaymentMonth('');
                                         setBulkPaymentAmount('');
+                                        setBulkPaymentMode('Bank Transfer');
+                                        setBulkPaymentNote('');
                                         setCsvFile(null);
                                     }}
                                 >

@@ -1,59 +1,37 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import ProfileCompletionModal from './ProfileCompletionModal';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 const ProfileGuard = ({ children }) => {
-    const { user, updateProfile } = useAuth();
-    const [showModal, setShowModal] = useState(false);
+    const { user } = useAuth();
+    const navigate = useNavigate();
+    const location = useLocation();
 
     useEffect(() => {
-        // Only show modal if user is artist AND profile is not completed
+        // Only check if user is artist
         if (user && user.role === 'artist') {
             // Check if essential profile data exists
             const hasPersonalInfo = user.name && user.email && user.phone;
             const hasKYCInfo = user.pan && user.aadhar;
             const hasBankInfo = user.bankAccount && user.ifsc && user.bankName && user.accountHolderName;
+            const hasOTPVerification = user.otpVerified === true || user.aadharVerified === true;
 
-            // Profile is complete if all sections have data OR if explicitly marked as complete
-            const isCompleted = (hasPersonalInfo && hasKYCInfo && hasBankInfo) || user.profileCompleted === true;
+            // Profile is complete if all sections have data AND OTP is verified OR if explicitly marked as complete
+            const isCompleted = (hasPersonalInfo && hasKYCInfo && hasBankInfo && hasOTPVerification) || user.profileCompleted === true;
 
             console.log('🔍 ProfileGuard Check:', {
-                email: user.email,
-                hasPersonalInfo,
-                hasKYCInfo,
-                hasBankInfo,
-                profileCompleted: user.profileCompleted,
+                path: location.pathname,
                 isCompleted,
-                willShowModal: !isCompleted
+                email: user.email
             });
 
-            if (!isCompleted) {
-                setShowModal(true);
-            } else {
-                setShowModal(false);
+            // If not completed and not already on the profile page, redirect to profile
+            if (!isCompleted && location.pathname !== '/artist/profile') {
+                console.log('🚀 Redirecting to profile page for completion');
+                navigate('/artist/profile', { replace: true });
             }
-        } else {
-            setShowModal(false);
         }
-    }, [user]);
-
-    const handleProfileComplete = async (profileData) => {
-        console.log('✅ Profile completion handler called', {
-            profileCompleted: profileData.profileCompleted
-        });
-        await updateProfile(profileData);
-        setShowModal(false);
-        console.log('✅ Modal closed, profile updated');
-    };
-
-    if (showModal) {
-        return (
-            <ProfileCompletionModal
-                user={user}
-                onComplete={handleProfileComplete}
-            />
-        );
-    }
+    }, [user, location.pathname, navigate]);
 
     return children;
 };

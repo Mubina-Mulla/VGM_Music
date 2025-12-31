@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Sidebar from '../../components/Sidebar';
-import { Plus, Trash2, Tag, Music2, Users } from 'lucide-react';
+import { Plus, Trash2, Tag, Music2, Users, Edit2 } from 'lucide-react';
 import { database } from '../../firebase';
 import { ref, set, remove, onValue } from 'firebase/database';
 
@@ -11,10 +11,12 @@ const MasterData = () => {
     const [newLabel, setNewLabel] = useState('');
     const [loading, setLoading] = useState(true);
     const [notification, setNotification] = useState({ show: false, message: '', type: '' });
+    const [isEditing, setIsEditing] = useState(false);
 
     // New form states for horizontal assignment form
     const [selectedArtistForAssignment, setSelectedArtistForAssignment] = useState('');
-    const [selectedLabelForAssignment, setSelectedLabelForAssignment] = useState('');
+    const [selectedLabelsForAssignment, setSelectedLabelsForAssignment] = useState([]);
+    const LABEL_LIMIT = 4;
 
     useEffect(() => {
         let unsubscribeLabels;
@@ -161,15 +163,15 @@ const MasterData = () => {
 
 
 
-    const assignLabelToArtist = async (artistUid, label) => {
+    const assignLabelToArtist = async (artistUid, labelsArray) => {
         console.log('💾 assignLabelToArtist called with:');
         console.log('  artistUid (emailKey):', artistUid);
-        console.log('  label:', label);
+        console.log('  labels:', labelsArray);
 
         try {
             const updatedAssignments = {
                 ...artistLabelAssignments,
-                [artistUid]: label
+                [artistUid]: labelsArray
             };
 
             console.log('📊 Updated assignments object:', updatedAssignments);
@@ -179,33 +181,67 @@ const MasterData = () => {
             setArtistLabelAssignments(updatedAssignments);
 
             console.log('✅ Successfully saved to Firebase!');
-            showNotification('✅ Label assigned successfully', 'success');
+            showNotification('✅ Labels assigned successfully', 'success');
         } catch (error) {
-            console.error('❌ Error assigning label:', error);
-            showNotification('Error assigning label', 'error');
+            console.error('❌ Error assigning labels:', error);
+            showNotification('Error assigning labels', 'error');
         }
     };
 
     const handleAssignLabel = async () => {
         console.log('🔍 Assign Label clicked!');
         console.log('Selected Artist (emailKey):', selectedArtistForAssignment);
-        console.log('Selected Label:', selectedLabelForAssignment);
+        console.log('Selected Labels:', selectedLabelsForAssignment);
 
         if (!selectedArtistForAssignment) {
             showNotification('Please select an artist', 'error');
             return;
         }
-        if (!selectedLabelForAssignment) {
-            showNotification('Please select a label', 'error');
+        if (selectedLabelsForAssignment.length === 0) {
+            showNotification('Please select at least one label', 'error');
+            return;
+        }
+        if (selectedLabelsForAssignment.length > LABEL_LIMIT) {
+            showNotification(`You can assign maximum ${LABEL_LIMIT} labels`, 'error');
             return;
         }
 
         console.log('✅ Calling assignLabelToArtist...');
-        await assignLabelToArtist(selectedArtistForAssignment, selectedLabelForAssignment);
+        await assignLabelToArtist(selectedArtistForAssignment, selectedLabelsForAssignment);
 
         // Reset form
         setSelectedArtistForAssignment('');
-        setSelectedLabelForAssignment('');
+        setSelectedLabelsForAssignment([]);
+        setIsEditing(false);
+    };
+
+    const handleEditAssignment = (artistUid) => {
+        const assignedLabels = artistLabelAssignments[artistUid];
+        const labelsArray = Array.isArray(assignedLabels) ? assignedLabels : [assignedLabels];
+
+        setSelectedArtistForAssignment(artistUid);
+        setSelectedLabelsForAssignment(labelsArray);
+        setIsEditing(true);
+
+        // Scroll to form
+        const formElement = document.querySelector('.assignment-form-horizontal');
+        if (formElement) {
+            formElement.scrollIntoView({ behavior: 'smooth' });
+        }
+    };
+
+    const toggleLabelSelection = (label) => {
+        setSelectedLabelsForAssignment(prev => {
+            if (prev.includes(label)) {
+                return prev.filter(l => l !== label);
+            } else {
+                if (prev.length >= LABEL_LIMIT) {
+                    showNotification(`Maximum ${LABEL_LIMIT} labels allowed`, 'error');
+                    return prev;
+                }
+                return [...prev, label];
+            }
+        });
     };
 
 
@@ -300,47 +336,71 @@ const MasterData = () => {
                             </div>
 
                             {/* Horizontal Assignment Form */}
-                            <div className="assignment-form-horizontal">
-                                <div className="form-group-horizontal">
-                                    <label className="form-label-horizontal">Select Artist</label>
-                                    <select
-                                        className="form-select-horizontal"
-                                        value={selectedArtistForAssignment}
-                                        onChange={(e) => setSelectedArtistForAssignment(e.target.value)}
+                            <div className="assignment-form-horizontal" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                                <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'flex-end' }}>
+                                    <div className="form-group-horizontal" style={{ flex: 1 }}>
+                                        <label className="form-label-horizontal">1. Select Artist</label>
+                                        <select
+                                            className="form-select-horizontal"
+                                            value={selectedArtistForAssignment}
+                                            onChange={(e) => setSelectedArtistForAssignment(e.target.value)}
+                                        >
+                                            <option value="">Choose an artist...</option>
+                                            {artists.map((artist) => (
+                                                <option key={artist.uid} value={artist.uid}>
+                                                    {artist.name} ({artist.email})
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+
+                                    <button
+                                        className="btn-assign-horizontal"
+                                        onClick={handleAssignLabel}
+                                        disabled={!selectedArtistForAssignment || selectedLabelsForAssignment.length === 0}
+                                        style={isEditing ? { background: 'rgba(34, 197, 94, 0.2)', borderColor: 'rgba(34, 197, 94, 0.4)', color: '#22C55E' } : {}}
                                     >
-                                        <option value="">Choose an artist...</option>
-                                        {artists.map((artist) => (
-                                            <option key={artist.uid} value={artist.uid}>
-                                                {artist.name} ({artist.email})
-                                            </option>
-                                        ))}
-                                    </select>
+                                        {isEditing ? <Edit2 size={18} /> : <Tag size={18} />}
+                                        {isEditing ? 'Update Labels' : `Assign ${selectedLabelsForAssignment.length > 0 ? `${selectedLabelsForAssignment.length} Labels` : 'Labels'}`}
+                                    </button>
+
+                                    {isEditing && (
+                                        <button
+                                            className="btn-assign-horizontal"
+                                            onClick={() => {
+                                                setIsEditing(false);
+                                                setSelectedArtistForAssignment('');
+                                                setSelectedLabelsForAssignment([]);
+                                            }}
+                                            style={{ background: 'rgba(255, 255, 255, 0.05)', borderColor: 'rgba(255, 255, 255, 0.1)', color: 'white' }}
+                                        >
+                                            Cancel
+                                        </button>
+                                    )}
                                 </div>
 
-                                <div className="form-group-horizontal">
-                                    <label className="form-label-horizontal">Select Label</label>
-                                    <select
-                                        className="form-select-horizontal"
-                                        value={selectedLabelForAssignment}
-                                        onChange={(e) => setSelectedLabelForAssignment(e.target.value)}
-                                    >
-                                        <option value="">Choose a label...</option>
+                                <div className="form-group-horizontal" style={{ marginTop: '1.5rem' }}>
+                                    <label className="form-label-horizontal">2. Select Labels (Max {LABEL_LIMIT})</label>
+                                    <div className="multi-select-labels">
                                         {labels.map((label) => (
-                                            <option key={label} value={label}>
-                                                {label}
-                                            </option>
+                                            <div
+                                                key={label}
+                                                className={`label-option ${selectedLabelsForAssignment.includes(label) ? 'selected' : ''}`}
+                                                onClick={() => toggleLabelSelection(label)}
+                                            >
+                                                <div className="checkbox">
+                                                    {selectedLabelsForAssignment.includes(label) && <div className="check-inner" />}
+                                                </div>
+                                                <span>{label}</span>
+                                            </div>
                                         ))}
-                                    </select>
+                                    </div>
+                                    {selectedLabelsForAssignment.length > 0 && (
+                                        <div className="selected-labels-summary">
+                                            Selected: {selectedLabelsForAssignment.join(', ')}
+                                        </div>
+                                    )}
                                 </div>
-
-                                <button
-                                    className="btn-assign-horizontal"
-                                    onClick={handleAssignLabel}
-                                    disabled={!selectedArtistForAssignment || !selectedLabelForAssignment}
-                                >
-                                    <Tag size={18} />
-                                    Assign Label
-                                </button>
                             </div>
 
                             {/* Assignments List */}
@@ -370,28 +430,49 @@ const MasterData = () => {
                                     ) : (
                                         artists
                                             .filter(artist => artistLabelAssignments[artist.uid])
-                                            .map((artist) => (
-                                                <div key={artist.uid} className="assignment-card">
-                                                    <div className="assignment-artist-info">
-                                                        <Users size={16} className="assignment-icon" />
-                                                        <div>
-                                                            <div className="assignment-artist-name">{artist.name}</div>
-                                                            <div className="assignment-artist-email">{artist.email}</div>
+                                            .map((artist) => {
+                                                const assignedLabels = artistLabelAssignments[artist.uid];
+                                                const labelsList = Array.isArray(assignedLabels) ? assignedLabels : [assignedLabels];
+
+                                                return (
+                                                    <div key={artist.uid} className="assignment-card" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
+                                                            <div className="assignment-artist-info">
+                                                                <Users size={16} className="assignment-icon" />
+                                                                <div>
+                                                                    <div className="assignment-artist-name">{artist.name}</div>
+                                                                    <div className="assignment-artist-email">{artist.email}</div>
+                                                                </div>
+                                                            </div>
+                                                            <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                                                <button
+                                                                    className="btn-remove-assignment"
+                                                                    onClick={() => handleEditAssignment(artist.uid)}
+                                                                    title="Edit labels"
+                                                                    style={{ background: 'rgba(168, 85, 247, 0.1)', borderColor: 'rgba(168, 85, 247, 0.3)', color: '#A855F7' }}
+                                                                >
+                                                                    <Edit2 size={14} />
+                                                                </button>
+                                                                <button
+                                                                    className="btn-remove-assignment"
+                                                                    onClick={() => assignLabelToArtist(artist.uid, [])}
+                                                                    title="Remove all assignments"
+                                                                >
+                                                                    <Trash2 size={14} />
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                        <div className="assigned-labels-container">
+                                                            {labelsList.map((label, idx) => (
+                                                                <div key={idx} className="assignment-label-badge">
+                                                                    <Tag size={12} />
+                                                                    {label}
+                                                                </div>
+                                                            ))}
                                                         </div>
                                                     </div>
-                                                    <div className="assignment-label-badge">
-                                                        <Tag size={14} />
-                                                        {artistLabelAssignments[artist.uid]}
-                                                    </div>
-                                                    <button
-                                                        className="btn-remove-assignment"
-                                                        onClick={() => assignLabelToArtist(artist.uid, '')}
-                                                        title="Remove assignment"
-                                                    >
-                                                        <Trash2 size={14} />
-                                                    </button>
-                                                </div>
-                                            ))
+                                                );
+                                            })
                                     )}
                                 </div>
                             </div>
@@ -1042,6 +1123,90 @@ const MasterData = () => {
                         .assignment-card {
                             padding: var(--space-sm) !important;
                         }
+                    }
+
+                    .multi-select-labels {
+                        display: grid;
+                        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+                        gap: 0.75rem;
+                        max-height: 200px;
+                        overflow-y: auto;
+                        padding: 0.5rem;
+                        background: rgba(0, 0, 0, 0.2);
+                        border-radius: 8px;
+                        border: 1px solid rgba(255, 255, 255, 0.05);
+                    }
+
+                    .label-option {
+                        display: flex;
+                        align-items: center;
+                        gap: 0.75rem;
+                        padding: 0.75rem 1rem;
+                        background: rgba(255, 255, 255, 0.03);
+                        border: 1px solid rgba(255, 255, 255, 0.1);
+                        border-radius: 8px;
+                        cursor: pointer;
+                        transition: all 0.2s;
+                        user-select: none;
+                    }
+
+                    .label-option:hover {
+                        background: rgba(255, 255, 255, 0.06);
+                        border-color: rgba(168, 85, 247, 0.3);
+                    }
+
+                    .label-option.selected {
+                        background: rgba(168, 85, 247, 0.1);
+                        border-color: #A855F7;
+                    }
+
+                    .checkbox {
+                        width: 18px;
+                        height: 18px;
+                        border: 2px solid rgba(255, 255, 255, 0.3);
+                        border-radius: 4px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        transition: all 0.2s;
+                    }
+
+                    .label-option.selected .checkbox {
+                        border-color: #A855F7;
+                        background: #A855F7;
+                    }
+
+                    .check-inner {
+                        width: 8px;
+                        height: 8px;
+                        background: white;
+                        border-radius: 1px;
+                    }
+
+                    .selected-labels-summary {
+                        margin-top: 1rem;
+                        font-size: 0.875rem;
+                        color: #A855F7;
+                        font-weight: 600;
+                    }
+
+                    .assigned-labels-container {
+                        display: flex;
+                        flex-wrap: wrap;
+                        gap: 0.5rem;
+                    }
+
+                    .assignment-label-badge {
+                        display: flex;
+                        align-items: center;
+                        gap: 0.4rem;
+                        padding: 0.4rem 0.75rem;
+                        background: rgba(34, 197, 94, 0.15);
+                        border: 1px solid rgba(34, 197, 94, 0.3);
+                        color: #22C55E;
+                        border-radius: 6px;
+                        font-size: 0.75rem;
+                        font-weight: 600;
                     }
                 `}</style>
             </main>

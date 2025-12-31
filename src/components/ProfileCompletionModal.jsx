@@ -7,666 +7,705 @@ import { database, storage } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 
 const ProfileCompletionModal = ({ user, onComplete, onClose }) => {
-    // Check which sections are already completed
-    const isPersonalComplete = user?.name && user?.email && user?.phone;
-    const isKYCComplete = user?.pan && user?.aadhar;
-    const isBankComplete = user?.bankAccount && user?.ifsc && user?.bankName && user?.accountHolderName;
+  // Check which sections are already completed
+  const isPersonalComplete = user?.name && user?.email && user?.phone;
+  const isKYCComplete = user?.pan && user?.aadhar;
+  const isBankComplete = user?.bankAccount && user?.ifsc && user?.bankName && user?.accountHolderName;
 
-    // Determine starting step (first incomplete section)
-    const getInitialStep = () => {
-        if (!isPersonalComplete) return 1;
-        if (!isKYCComplete) return 2;
-        if (!isBankComplete) return 3;
-        return 1; // fallback
-    };
+  // Determine starting step (first incomplete section)
+  const getInitialStep = () => {
+    if (!isPersonalComplete) return 1;
+    if (!isKYCComplete) return 2;
+    if (!isBankComplete) return 3;
+    return 1; // fallback
+  };
 
-    const [currentStep, setCurrentStep] = useState(getInitialStep());
-    const [profilePhoto, setProfilePhoto] = useState(null);
-    const [photoPreview, setPhotoPreview] = useState(user?.profilePhoto || null);
-    const [formData, setFormData] = useState({
-        name: user?.name || '',
-        email: user?.email || '',
-        phone: user?.phone || '',
-        pan: user?.pan || '',
-        aadhar: user?.aadhar || '',
-        bankAccount: user?.bankAccount || '',
-        ifsc: user?.ifsc || '',
-        bankName: user?.bankName || '',
-        accountHolderName: user?.accountHolderName || ''
-    });
-    const [errors, setErrors] = useState({});
+  const [currentStep, setCurrentStep] = useState(getInitialStep());
+  const [profilePhoto, setProfilePhoto] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(user?.profilePhoto || null);
+  const [formData, setFormData] = useState({
+    name: user?.name || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    pan: user?.pan || '',
+    aadhar: user?.aadhar || '',
+    bankAccount: user?.bankAccount || '',
+    ifsc: user?.ifsc || '',
+    bankName: user?.bankName || '',
+    accountHolderName: user?.accountHolderName || ''
+  });
+  const [errors, setErrors] = useState({});
 
-    // OTP State
-    const [isOtpVerified, setIsOtpVerified] = useState(user?.otpVerified || false);
-    const [sendingOtp, setSendingOtp] = useState(false);
-    const [verifyingOtp, setVerifyingOtp] = useState(false);
-    const [otpSent, setOtpSent] = useState(false);
-    const [otpInput, setOtpInput] = useState('');
-    const [otpTimer, setOtpTimer] = useState(0);
+  // OTP State for Aadhar Verification
+  const [isOtpVerified, setIsOtpVerified] = useState(user?.otpVerified || false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpInput, setOtpInput] = useState('');
+  const [otpTimer, setOtpTimer] = useState(0);
+  const [requestId, setRequestId] = useState(null); // For backend API
+  const [otpMessage, setOtpMessage] = useState(''); // For toast messages
 
-    // Timer effect
-    useEffect(() => {
-        let interval;
-        if (otpTimer > 0) {
-            interval = setInterval(() => {
-                setOtpTimer(prev => prev - 1);
-            }, 1000);
+  // Timer effect
+  useEffect(() => {
+    let interval;
+    if (otpTimer > 0) {
+      interval = setInterval(() => {
+        setOtpTimer(prev => prev - 1);
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [otpTimer]);
+
+  // Sync verified DOB and Name from Aadhar to form
+  useEffect(() => {
+    if (user?.otpVerified) {
+      const updates = {};
+
+      // Sync DOB if available
+      if (user?.verifiedDob) {
+        const dobParts = user.verifiedDob.split('-');
+        if (dobParts.length === 3) {
+          const formattedDob = `${dobParts[2]}-${dobParts[1]}-${dobParts[0]}`;
+          updates.dob = formattedDob;
         }
-        return () => clearInterval(interval);
-    }, [otpTimer]);
+      }
 
-    const handlePhotoChange = (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            setProfilePhoto(file);
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                setPhotoPreview(reader.result);
-            };
-            reader.readAsDataURL(file);
-        }
-    };
+      // Sync Name if available
+      if (user?.verifiedName) {
+        updates.name = user.verifiedName;
+      }
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
+      // Apply updates if any
+      if (Object.keys(updates).length > 0) {
+        setFormData(prev => ({
+          ...prev,
+          ...updates
+        }));
+      }
+    }
+  }, [user?.verifiedDob, user?.verifiedName, user?.otpVerified]);
 
-        // Special handling for PAN - convert to uppercase and validate format
-        if (name === 'pan') {
-            const uppercaseValue = value.toUpperCase();
-            // Only allow valid PAN characters (letters and numbers)
-            const cleanValue = uppercaseValue.replace(/[^A-Z0-9]/g, '');
-            setFormData({ ...formData, [name]: cleanValue });
 
-            // Real-time validation
-            if (cleanValue.length === 10) {
-                if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(cleanValue)) {
-                    setErrors({ ...errors, [name]: 'Invalid PAN format. Must be: 5 letters, 4 digits, 1 letter (e.g., ABCDE1234F)' });
-                } else {
-                    setErrors({ ...errors, [name]: '' });
-                }
-            } else if (cleanValue.length > 0) {
-                setErrors({ ...errors, [name]: '' });
-            }
-        }
-        // Special handling for IFSC - convert to uppercase and validate format
-        else if (name === 'ifsc') {
-            const uppercaseValue = value.toUpperCase();
-            // Only allow valid IFSC characters (letters and numbers)
-            const cleanValue = uppercaseValue.replace(/[^A-Z0-9]/g, '');
-            setFormData({ ...formData, [name]: cleanValue });
+  const handlePhotoChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setProfilePhoto(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPhotoPreview(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
-            // Real-time validation
-            if (cleanValue.length === 11) {
-                if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(cleanValue)) {
-                    setErrors({ ...errors, [name]: 'Invalid IFSC format. Must be: 4 letters, 0 (zero), 6 alphanumeric (e.g., SBIN0001234)' });
-                } else {
-                    setErrors({ ...errors, [name]: '' });
-                }
-            } else if (cleanValue.length > 0) {
-                setErrors({ ...errors, [name]: '' });
-            }
-        }
-        else {
-            setFormData({ ...formData, [name]: value });
-            // Clear error when user starts typing
-            if (errors[name]) {
-                setErrors({ ...errors, [name]: '' });
-            }
-        }
-    };
+  const handleChange = (e) => {
+    const { name, value } = e.target;
 
-    const validateStep = () => {
-        const newErrors = {};
+    // Special handling for PAN - convert to uppercase and validate format
+    if (name === 'pan') {
+      const uppercaseValue = value.toUpperCase();
+      // Only allow valid PAN characters (letters and numbers)
+      const cleanValue = uppercaseValue.replace(/[^A-Z0-9]/g, '');
+      setFormData({ ...formData, [name]: cleanValue });
 
-        if (currentStep === 1) {
-            if (!formData.name.trim()) newErrors.name = 'Name is required';
-            if (!formData.email.trim()) newErrors.email = 'Email is required';
-            if (!formData.phone.trim()) newErrors.phone = 'Phone is required';
-            else if (!/^\d{10}$/.test(formData.phone.replace(/\D/g, ''))) {
-                newErrors.phone = 'Enter valid 10-digit phone number';
-            }
-        } else if (currentStep === 2) {
-            if (!formData.pan.trim()) newErrors.pan = 'PAN is required';
-            else if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formData.pan)) {
-                newErrors.pan = 'Enter valid PAN (e.g., ABCDE1234F)';
-            }
-            if (!formData.aadhar.trim()) newErrors.aadhar = 'Aadhar is required';
-            else if (!/^\d{12}$/.test(formData.aadhar.replace(/\s/g, ''))) {
-                newErrors.aadhar = 'Enter valid 12-digit Aadhar number';
-            }
-        } else if (currentStep === 3) {
-            if (!formData.bankAccount.trim()) newErrors.bankAccount = 'Bank account is required';
-            if (!formData.ifsc.trim()) newErrors.ifsc = 'IFSC code is required';
-            else if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(formData.ifsc)) {
-                newErrors.ifsc = 'Enter valid IFSC code';
-            }
-            if (!formData.bankName.trim()) newErrors.bankName = 'Bank name is required';
-            if (!formData.accountHolderName.trim()) newErrors.accountHolderName = 'Account holder name is required';
-        }
-
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
-    };
-
-    const sendOtp = async () => {
-        if (!formData.phone || formData.phone.length < 10) {
-            alert('Please enter a valid phone number first.');
-            return;
-        }
-        if (!formData.aadhar || formData.aadhar.length < 12) {
-            alert('Please enter a valid 12-digit Aadhar number.');
-            return;
-        }
-
-        try {
-            setSendingOtp(true);
-            const otp = Math.floor(100000 + Math.random() * 900000).toString();
-
-            const sanitizedEmail = user.email.replace(/\./g, '_');
-            const userRef = dbRef(database, `artist/${sanitizedEmail}`);
-
-            console.log('Sending OTP:', otp, 'to', formData.phone);
-
-            // SMS gateway configuration
-            const username = "Experts";
-            const authkey = "ba9dcdcdfcXX";
-            const senderId = "EXTSKL";
-            const accusage = "1";
-
-            const phoneNumber = String(formData.phone).trim();
-            const mobiles = "+91" + phoneNumber;
-
-            let message = `Your Verification Code for login is ${otp}. - Expertskill Technology.`;
-            message = message.replace(/ /g, "%20");
-
-            const mainUrl = "https://mobicomm.dove-sms.com//submitsms.jsp?";
-            const url = `${mainUrl}user=${username}&key=${authkey}&mobile=${mobiles}&message=${message}&accusage=${accusage}&senderid=${senderId}`;
-
-            console.log('SMS API URL:', url);
-
-            const response = await fetch(url, { method: 'GET' });
-            const responseText = await response.text();
-            console.log('SMS API Response:', responseText);
-
-            if (responseText.toLowerCase().includes('success')) {
-                await update(userRef, {
-                    tempOtp: otp,
-                    otpSentAt: new Date().toISOString()
-                });
-
-                setOtpSent(true);
-                setOtpTimer(300); // 5 minutes
-                alert(`OTP sent successfully to +91-${phoneNumber}`);
-            } else {
-                throw new Error(`Failed to send OTP: ${responseText}`);
-            }
-        } catch (error) {
-            console.error('Error sending OTP:', error);
-            alert(error.message || 'Failed to send OTP. Please try again.');
-        } finally {
-            setSendingOtp(false);
-        }
-    };
-
-    const verifyOtp = async () => {
-        if (!otpInput) {
-            alert('Please enter the OTP.');
-            return;
-        }
-
-        setVerifyingOtp(true);
-        try {
-            const sanitizedEmail = user.email.replace(/\./g, '_');
-            const userRef = dbRef(database, `artist/${sanitizedEmail}`);
-
-            const snapshot = await get(userRef);
-            if (!snapshot.exists()) {
-                throw new Error('User data not found.');
-            }
-
-            const userData = snapshot.val();
-            if (!userData.tempOtp) {
-                throw new Error('No active OTP found. Please send a new one.');
-            }
-
-            if (userData.tempOtp === otpInput.trim()) {
-                await update(userRef, {
-                    otpVerified: true,
-                    tempOtp: null,
-                    otpVerifiedAt: new Date().toISOString()
-                });
-
-                setIsOtpVerified(true);
-                setOtpSent(false);
-                setOtpTimer(0);
-                setOtpInput('');
-                alert('Aadhar verified successfully! Banking section is now unlocked.');
-            } else {
-                alert('The OTP you entered does not match. Please check and try again.');
-            }
-        } catch (error) {
-            console.error('Error verifying OTP:', error);
-            alert(error.message || 'Verification failed.');
-        } finally {
-            setVerifyingOtp(false);
-        }
-    };
-
-    const handleNext = () => {
-        if (validateStep()) {
-            // Check OTP verification before allowing to go to step 3
-            if (currentStep === 2 && !isOtpVerified) {
-                alert('Please verify your Aadhar with OTP before proceeding to Bank Details.');
-                return;
-            }
-
-            if (currentStep < 3) {
-                // Move to next incomplete section
-                let nextStep = currentStep + 1;
-
-                // Skip step 2 if KYC is already complete
-                if (nextStep === 2 && isKYCComplete) {
-                    nextStep = 3;
-                }
-
-                // Skip step 3 if bank details are already complete
-                if (nextStep === 3 && isBankComplete) {
-                    handleSubmit();
-                    return;
-                }
-
-                setCurrentStep(nextStep);
-            } else {
-                handleSubmit();
-            }
-        }
-    };
-
-    const handleBack = () => {
-        if (currentStep > 1) {
-            let prevStep = currentStep - 1;
-
-            // Skip step 2 if KYC is already complete
-            if (prevStep === 2 && isKYCComplete) {
-                prevStep = 1;
-            }
-
-            // Skip step 1 if personal info is already complete
-            if (prevStep === 1 && isPersonalComplete) {
-                return; // Can't go back if first section is complete
-            }
-
-            setCurrentStep(prevStep);
-        }
-    };
-
-    const handleSubmit = async () => {
-        if (!validateStep()) {
-            alert('Please fill all required fields correctly');
-            return;
-        }
-
-        const completeProfile = {
-            ...formData,
-            profilePhoto: photoPreview,
-            profileCompleted: true,
-            profileCompletedDate: new Date().toISOString()
-        };
-
-        // Save to Firebase
-        try {
-            if (user?.email) {
-                let profilePhotoURL = photoPreview;
-
-                // Upload profile photo to Storage if a new one was selected
-                if (profilePhoto) {
-                    const emailKey = user.email.replace(/\./g, '_').replace(/@/g, '_at_');
-                    const photoRef = storageRef(storage, `artist-profile-img/${emailKey}/profile.jpg`);
-
-                    console.log('Uploading profile photo to Storage...');
-                    await uploadBytes(photoRef, profilePhoto);
-                    profilePhotoURL = await getDownloadURL(photoRef);
-                    console.log('Profile photo uploaded, URL:', profilePhotoURL);
-                }
-
-                // Convert email to Firebase-safe key
-                const emailKey = user.email.replace(/\./g, '_').replace(/@/g, '_at_');
-                const artistRef = dbRef(database, `artist/${emailKey}`);
-
-                // Update artist node with profile completion flag and data
-                await update(artistRef, {
-                    uid: user.uid,
-                    profileCompleted: true,
-                    profileCompletedDate: new Date().toISOString(),
-                    name: formData.name,
-                    email: formData.email,
-                    phone: formData.phone,
-                    pan: formData.pan,
-                    aadhar: formData.aadhar,
-                    accountHolderName: formData.accountHolderName,
-                    bankName: formData.bankName,
-                    bankAccount: formData.bankAccount,
-                    ifsc: formData.ifsc,
-                    profilePhoto: profilePhotoURL
-                });
-
-                console.log('✅ Profile saved to Firebase successfully');
-
-                // Update complete profile with the storage URL
-                completeProfile.profilePhoto = profilePhotoURL;
-            }
-        } catch (error) {
-            console.error('❌ Error saving profile to Firebase:', error);
-            alert('Error saving profile. Please try again.');
-            return;
-        }
-
-        // Call onComplete with the complete profile data including the flag
-        console.log('✅ Calling onComplete with profileCompleted: true');
-        onComplete(completeProfile);
-    };
-
-    const navigate = useNavigate();
-    const { logout } = useAuth();
-
-    const handleBackToLogin = async () => { // Renamed from handleBack to avoid conflict
-        await logout();
-        navigate('/login');
-    };
-
-    const handleStepClick = (step) => {
-        // Allow moving to any step that is already completed or the next available step
-        // If moving forward, validate current step first
-        if (step > currentStep) {
-            if (validateStep()) {
-                setCurrentStep(step);
-            }
+      // Real-time validation
+      if (cleanValue.length === 10) {
+        if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(cleanValue)) {
+          setErrors({ ...errors, [name]: 'Invalid PAN format. Must be: 5 letters, 4 digits, 1 letter (e.g., ABCDE1234F)' });
         } else {
-            setCurrentStep(step);
+          setErrors({ ...errors, [name]: '' });
         }
+      } else if (cleanValue.length > 0) {
+        setErrors({ ...errors, [name]: '' });
+      }
+    }
+    // Special handling for IFSC - convert to uppercase and validate format
+    else if (name === 'ifsc') {
+      const uppercaseValue = value.toUpperCase();
+      // Only allow valid IFSC characters (letters and numbers)
+      const cleanValue = uppercaseValue.replace(/[^A-Z0-9]/g, '');
+      setFormData({ ...formData, [name]: cleanValue });
+
+      // Real-time validation
+      if (cleanValue.length === 11) {
+        if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(cleanValue)) {
+          setErrors({ ...errors, [name]: 'Invalid IFSC format. Must be: 4 letters, 0 (zero), 6 alphanumeric (e.g., SBIN0001234)' });
+        } else {
+          setErrors({ ...errors, [name]: '' });
+        }
+      } else if (cleanValue.length > 0) {
+        setErrors({ ...errors, [name]: '' });
+      }
+    }
+    else {
+      setFormData({ ...formData, [name]: value });
+      // Clear error when user starts typing
+      if (errors[name]) {
+        setErrors({ ...errors, [name]: '' });
+      }
+    }
+  };
+
+  const validateStep = () => {
+    const newErrors = {};
+
+    if (currentStep === 1) {
+      if (!formData.name.trim()) newErrors.name = 'Name is required';
+      if (!formData.email.trim()) newErrors.email = 'Email is required';
+      if (!formData.phone.trim()) newErrors.phone = 'Phone is required';
+      else if (!/^\d{10}$/.test(formData.phone.replace(/\D/g, ''))) {
+        newErrors.phone = 'Enter valid 10-digit phone number';
+      }
+    } else if (currentStep === 2) {
+      if (!formData.pan.trim()) newErrors.pan = 'PAN is required';
+      else if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(formData.pan)) {
+        newErrors.pan = 'Enter valid PAN (e.g., ABCDE1234F)';
+      }
+      if (!formData.aadhar.trim()) newErrors.aadhar = 'Aadhar is required';
+      else if (!/^\d{12}$/.test(formData.aadhar.replace(/\s/g, ''))) {
+        newErrors.aadhar = 'Enter valid 12-digit Aadhar number';
+      }
+      // Aadhar OTP verification is now mandatory for step 2 completion
+      if (!isOtpVerified) {
+        newErrors.aadhar = newErrors.aadhar || 'Aadhar verification is required.';
+      }
+    } else if (currentStep === 3) {
+      if (!formData.bankAccount.trim()) newErrors.bankAccount = 'Bank account is required';
+      if (!formData.ifsc.trim()) newErrors.ifsc = 'IFSC code is required';
+      else if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(formData.ifsc)) {
+        newErrors.ifsc = 'Enter valid IFSC code';
+      }
+      if (!formData.bankName.trim()) newErrors.bankName = 'Bank name is required';
+      if (!formData.accountHolderName.trim()) newErrors.accountHolderName = 'Account holder name is required';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  // Backend API (Deployed on Google Cloud Run)
+  const BACKEND_BASE_URL = 'https://kycapi-udqmpp6qhq-uc.a.run.app';
+  const OTP_GENERATE_URL = `${BACKEND_BASE_URL}/api/generate-otp`;
+  const OTP_VERIFY_URL = `${BACKEND_BASE_URL}/api/verify-otp`;
+
+  const sendOtp = async () => {
+    if (!formData.aadhar || formData.aadhar.replace(/\s/g, '').length !== 12) {
+      alert('Please enter a valid 12-digit Aadhar number.');
+      return;
+    }
+
+    try {
+      setSendingOtp(true);
+      const aadharNumber = formData.aadhar.replace(/\s/g, '');
+
+      console.log('Sending OTP to Aadhar:', aadharNumber);
+
+      const response = await fetch(OTP_GENERATE_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          id_number: aadharNumber
+        })
+      });
+
+      const data = await response.json();
+      console.log('OTP Generate Response:', data);
+
+      if (data.status_code === 200 && data.status === 'success') {
+        setRequestId(data.request_id);
+        setOtpSent(true);
+        setOtpTimer(300);
+        alert('OTP sent successfully to your Aadhar registered mobile number!');
+      } else if (data.status_code === 400 && data.data?.otp_sent) {
+        setRequestId(data.request_id);
+        setOtpSent(true);
+        setOtpTimer(300);
+        alert('OTP sent successfully!');
+      } else {
+        throw new Error(data.message || data.data?.message || 'Failed to send OTP.');
+      }
+    } catch (error) {
+      console.error('Error sending OTP:', error);
+      alert(error.message || 'Failed to send OTP. Please try again.');
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
+  const verifyOtp = async () => {
+    if (!otpInput || otpInput.length !== 6) {
+      alert('Please enter the 6-digit OTP.');
+      return;
+    }
+
+    if (!requestId) {
+      alert('Session expired. Please resend OTP.');
+      return;
+    }
+
+    setVerifyingOtp(true);
+    try {
+      console.log('Verifying OTP...');
+
+      const response = await fetch(OTP_VERIFY_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          request_id: requestId,
+          otp: otpInput
+        })
+      });
+
+      const data = await response.json();
+      console.log('OTP Verify Response:', data);
+
+      if (data.status_code === 200 && data.status === 'success' && data.data) {
+        // Mark as verified in Firebase
+        const sanitizedEmail = user.email.replace(/\./g, '_').replace(/@/g, '_at_');
+        const userRef = dbRef(database, `artist/${sanitizedEmail}`);
+
+        await update(userRef, {
+          otpVerified: true,
+          aadharVerified: true,
+          aadharVerifiedAt: new Date().toISOString(),
+          verifiedName: data.data.full_name || '',
+          verifiedGender: data.data.gender || '',
+          verifiedDob: data.data.dob || ''
+        });
+
+        setIsOtpVerified(true);
+        setOtpSent(false);
+        setOtpTimer(0);
+        setOtpInput('');
+        setRequestId(null);
+        alert(`Aadhar verified successfully!\nName: ${data.data.full_name}\nYou can now proceed to Banking section.`);
+      } else {
+        alert(data.message || 'Invalid OTP. Please try again.');
+      }
+    } catch (error) {
+      console.error('Error verifying OTP:', error);
+      alert(error.message || 'Verification failed. Please try again.');
+    } finally {
+      setVerifyingOtp(false);
+    }
+  };
+
+  const handleNext = () => {
+    if (validateStep()) {
+      if (currentStep < 3) {
+        // Move to next incomplete section
+        let nextStep = currentStep + 1;
+
+        // Skip step 2 if KYC is already complete
+        if (nextStep === 2 && isKYCComplete) {
+          nextStep = 3;
+        }
+
+        // Skip step 3 if bank details are already complete
+        if (nextStep === 3 && isBankComplete) {
+          handleSubmit();
+          return;
+        }
+
+        setCurrentStep(nextStep);
+      } else {
+        handleSubmit();
+      }
+    }
+  };
+
+  const handleBack = () => {
+    if (currentStep > 1) {
+      let prevStep = currentStep - 1;
+
+      // Skip step 2 if KYC is already complete
+      if (prevStep === 2 && isKYCComplete) {
+        prevStep = 1;
+      }
+
+      // Skip step 1 if personal info is already complete
+      if (prevStep === 1 && isPersonalComplete) {
+        return; // Can't go back if first section is complete
+      }
+
+      setCurrentStep(prevStep);
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!validateStep()) {
+      alert('Please fill all required fields correctly');
+      return;
+    }
+
+    const completeProfile = {
+      ...formData,
+      profilePhoto: photoPreview,
+      profileCompleted: true,
+      profileCompletedDate: new Date().toISOString()
     };
 
-    return (
-        <div className="modal-overlay">
-            <div className="modal-container profile-completion-modal">
-                <div className="modal-header">
-                    <div>
-                        <h2>Complete Your Profile</h2>
-                        <p>Please fill in all the required information to access your dashboard</p>
-                    </div>
-                </div>
+    // Save to Firebase
+    try {
+      if (user?.email) {
+        let profilePhotoURL = photoPreview;
 
-                {/* Progress Bar */}
-                <div className="progress-steps">
-                    <div
-                        className={`step ${currentStep === 1 ? 'active' : ''} ${isPersonalComplete ? 'completed' : ''}`}
-                        onClick={() => handleStepClick(1)}
-                    >
-                        <div className="step-circle">{isPersonalComplete ? '✓' : '1'}</div>
-                        <span>Personal</span>
-                    </div>
-                    <div className={`step-line ${currentStep >= 2 || isKYCComplete ? 'active' : ''}`}></div>
-                    <div
-                        className={`step ${currentStep === 2 ? 'active' : ''} ${isKYCComplete ? 'completed' : ''}`}
-                        onClick={() => handleStepClick(2)}
-                    >
-                        <div className="step-circle">{isKYCComplete ? '✓' : '2'}</div>
-                        <span>KYC</span>
-                    </div>
-                    <div className={`step-line ${currentStep >= 3 || isBankComplete ? 'active' : ''}`}></div>
-                    <div
-                        className={`step ${currentStep === 3 ? 'active' : ''} ${isBankComplete ? 'completed' : ''}`}
-                        onClick={() => handleStepClick(3)}
-                    >
-                        <div className="step-circle">{isBankComplete ? '✓' : '3'}</div>
-                        <span>Banking</span>
-                    </div>
-                </div>
+        // Upload profile photo to Storage if a new one was selected
+        if (profilePhoto) {
+          const emailKey = user.email.replace(/\./g, '_').replace(/@/g, '_at_');
+          const photoRef = storageRef(storage, `artist-profile-img/${emailKey}/profile.jpg`);
 
-                <div className="modal-body">
-                    {/* Step 1: Personal Information */}
-                    {currentStep === 1 && (
-                        <div className="form-step">
-                            <h3 className="step-title">
-                                <User size={24} />
-                                Personal Information
-                            </h3>
+          console.log('Uploading profile photo to Storage...');
+          await uploadBytes(photoRef, profilePhoto);
+          profilePhotoURL = await getDownloadURL(photoRef);
+          console.log('Profile photo uploaded, URL:', profilePhotoURL);
+        }
 
-                            <div className="personal-info-layout">
-                                {/* Left Column: Profile Photo Upload */}
-                                <div className="photo-upload-section">
-                                    <div className="photo-upload-wrapper">
-                                        <div className="photo-preview">
-                                            {photoPreview ? (
-                                                <img src={photoPreview} alt="Profile" />
-                                            ) : (
-                                                <div className="photo-placeholder">
-                                                    <User size={56} />
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="upload-info">
-                                            <label className="upload-btn">
-                                                <Upload size={18} />
-                                                Upload Photo
-                                                <input
-                                                    type="file"
-                                                    accept="image/*"
-                                                    onChange={handlePhotoChange}
-                                                    style={{ display: 'none' }}
-                                                />
-                                            </label>
-                                            <p className="upload-help-text">PNG, JPG up to 2MB (Optional)</p>
-                                        </div>
-                                    </div>
-                                </div>
+        // Convert email to Firebase-safe key
+        const emailKey = user.email.replace(/\./g, '_').replace(/@/g, '_at_');
+        const artistRef = dbRef(database, `artist/${emailKey}`);
 
-                                {/* Right Column: Personal Info Fields */}
-                                <div className="personal-info-fields">
-                                    <div className="form-group">
-                                        <label className="form-label">FULL NAME *</label>
-                                        <input
-                                            type="text"
-                                            name="name"
-                                            className={`form-input ${errors.name ? 'error' : ''}`}
-                                            value={formData.name}
-                                            onChange={handleChange}
-                                            placeholder="Enter your full name"
-                                        />
-                                        {errors.name && <span className="error-text">{errors.name}</span>}
-                                    </div>
+        // Update artist node with profile completion flag and data
+        await update(artistRef, {
+          uid: user.uid,
+          profileCompleted: true,
+          profileCompletedDate: new Date().toISOString(),
+          name: formData.name,
+          email: formData.email,
+          phone: formData.phone,
+          pan: formData.pan,
+          aadhar: formData.aadhar,
+          accountHolderName: formData.accountHolderName,
+          bankName: formData.bankName,
+          bankAccount: formData.bankAccount,
+          ifsc: formData.ifsc,
+          profilePhoto: profilePhotoURL,
+          otpVerified: isOtpVerified, // Save OTP verification status
+          aadharVerified: isOtpVerified, // Save Aadhar verification status
+          aadharVerifiedAt: isOtpVerified ? new Date().toISOString() : null
+        });
 
-                                    <div className="form-group">
-                                        <label className="form-label">EMAIL ADDRESS *</label>
-                                        <input
-                                            type="email"
-                                            name="email"
-                                            className={`form-input ${errors.email ? 'error' : ''}`}
-                                            value={formData.email}
-                                            onChange={handleChange}
-                                            placeholder="your@email.com"
-                                        />
-                                        {errors.email && <span className="error-text">{errors.email}</span>}
-                                    </div>
+        console.log('✅ Profile saved to Firebase successfully');
 
-                                    <div className="form-group">
-                                        <label className="form-label">PHONE NUMBER *</label>
-                                        <input
-                                            type="tel"
-                                            name="phone"
-                                            className={`form-input ${errors.phone ? 'error' : ''}`}
-                                            value={formData.phone}
-                                            onChange={handleChange}
-                                            placeholder="+91 98765 43210"
-                                        />
-                                        {errors.phone && <span className="error-text">{errors.phone}</span>}
-                                    </div>
-                                </div>
-                            </div>
+        // Update complete profile with the storage URL
+        completeProfile.profilePhoto = profilePhotoURL;
+      }
+    } catch (error) {
+      console.error('❌ Error saving profile to Firebase:', error);
+      alert('Error saving profile. Please try again.');
+      return;
+    }
+
+    // Call onComplete with the complete profile data including the flag
+    console.log('✅ Calling onComplete with profileCompleted: true');
+    onComplete(completeProfile);
+  };
+
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+
+  const handleBackToLogin = async () => { // Renamed from handleBack to avoid conflict
+    await logout();
+    navigate('/login');
+  };
+
+  const handleStepClick = (step) => {
+    // Allow moving to any step that is already completed or the next available step
+    // If moving forward, validate current step first
+    if (step > currentStep) {
+      if (validateStep()) {
+        setCurrentStep(step);
+      }
+    } else {
+      setCurrentStep(step);
+    }
+  };
+
+  return (
+    <div className="modal-overlay">
+      <div className="modal-container profile-completion-modal">
+        <div className="modal-header">
+          <div>
+            <h2>Complete Your Profile</h2>
+            <p>Please fill in all the required information to access your dashboard</p>
+          </div>
+        </div>
+
+        {/* Progress Bar */}
+        <div className="progress-steps">
+          <div
+            className={`step ${currentStep === 1 ? 'active' : ''} ${isPersonalComplete ? 'completed' : ''}`}
+            onClick={() => handleStepClick(1)}
+          >
+            <div className="step-circle">{isPersonalComplete ? '✓' : '1'}</div>
+            <span>Personal</span>
+          </div>
+          <div className={`step-line ${currentStep >= 2 || isKYCComplete ? 'active' : ''}`}></div>
+          <div
+            className={`step ${currentStep === 2 ? 'active' : ''} ${isKYCComplete ? 'completed' : ''}`}
+            onClick={() => handleStepClick(2)}
+          >
+            <div className="step-circle">{isKYCComplete ? '✓' : '2'}</div>
+            <span>KYC</span>
+          </div>
+          <div className={`step-line ${currentStep >= 3 || isBankComplete ? 'active' : ''}`}></div>
+          <div
+            className={`step ${currentStep === 3 ? 'active' : ''} ${isBankComplete ? 'completed' : ''}`}
+            onClick={() => handleStepClick(3)}
+          >
+            <div className="step-circle">{isBankComplete ? '✓' : '3'}</div>
+            <span>Banking</span>
+          </div>
+        </div>
+
+        <div className="modal-body">
+          {/* Step 1: Personal Information */}
+          {currentStep === 1 && (
+            <div className="form-step">
+              <h3 className="step-title">
+                <User size={24} />
+                Personal Information
+              </h3>
+
+              <div className="personal-info-layout">
+                {/* Left Column: Profile Photo Upload */}
+                <div className="photo-upload-section">
+                  <div className="photo-upload-wrapper">
+                    <div className="photo-preview">
+                      {photoPreview ? (
+                        <img src={photoPreview} alt="Profile" />
+                      ) : (
+                        <div className="photo-placeholder">
+                          <User size={56} />
                         </div>
-                    )}
-
-                    {/* Step 2: KYC Details */}
-                    {currentStep === 2 && (
-                        <div className="form-step">
-                            <h3 className="step-title">
-                                <FileText size={24} />
-                                KYC Details
-                            </h3>
-                            <p className="step-description">
-                                These details are required for payment processing and verification
-                            </p>
-
-                            <div className="form-group">
-                                <label className="form-label">PAN NUMBER *</label>
-                                <input
-                                    type="text"
-                                    name="pan"
-                                    className={`form-input ${errors.pan ? 'error' : ''}`}
-                                    value={formData.pan}
-                                    onChange={handleChange}
-                                    placeholder="ABCDE1234F"
-                                    maxLength="10"
-                                    style={{ textTransform: 'uppercase' }}
-                                />
-                                {errors.pan && <span className="error-text">{errors.pan}</span>}
-                            </div>
-
-                            <div className="form-group">
-                                <label className="form-label">AADHAR NUMBER *</label>
-                                <div className="input-group-with-btn">
-                                    <input
-                                        type="text"
-                                        name="aadhar"
-                                        className={`form-input ${errors.aadhar ? 'error' : ''}`}
-                                        value={formData.aadhar}
-                                        onChange={handleChange}
-                                        placeholder="1234 5678 9012"
-                                        maxLength="14"
-                                        disabled={isOtpVerified}
-                                    />
-                                    {!isOtpVerified && (
-                                        <button
-                                            type="button"
-                                            className="btn-otp-send"
-                                            onClick={sendOtp}
-                                            disabled={sendingOtp || otpTimer > 0}
-                                        >
-                                            {sendingOtp ? 'Sending...' : otpTimer > 0 ? `Resend in ${otpTimer}s` : 'Send OTP'}
-                                        </button>
-                                    )}
-                                    {isOtpVerified && (
-                                        <span className="verified-badge">
-                                            <CheckCircle size={16} /> Verified
-                                        </span>
-                                    )}
-                                </div>
-                                {errors.aadhar && <span className="error-text">{errors.aadhar}</span>}
-                            </div>
-
-                            {otpSent && !isOtpVerified && (
-                                <div className="form-group otp-verification-box">
-                                    <label className="form-label">ENTER 6-DIGIT OTP *</label>
-                                    <div className="input-group-with-btn">
-                                        <input
-                                            type="text"
-                                            className="form-input"
-                                            value={otpInput}
-                                            onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                                            placeholder="000000"
-                                            maxLength={6}
-                                        />
-                                        <button
-                                            type="button"
-                                            className="btn-otp-verify"
-                                            onClick={verifyOtp}
-                                            disabled={verifyingOtp}
-                                        >
-                                            {verifyingOtp ? 'Verifying...' : 'Verify OTP'}
-                                        </button>
-                                    </div>
-                                    <p className="otp-help-text">OTP has been sent to your registered mobile number.</p>
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    {/* Step 3: Bank Details */}
-                    {currentStep === 3 && (
-                        <div className="form-step">
-                            <h3 className="step-title">
-                                <CreditCard size={24} />
-                                Bank Account Details
-                            </h3>
-                            <p className="step-description">
-                                Your earnings will be transferred to this account
-                            </p>
-
-                            <div className="form-group">
-                                <label className="form-label">ACCOUNT HOLDER NAME *</label>
-                                <input
-                                    type="text"
-                                    name="accountHolderName"
-                                    className={`form-input ${errors.accountHolderName ? 'error' : ''}`}
-                                    value={formData.accountHolderName}
-                                    onChange={handleChange}
-                                    placeholder="As per bank records"
-                                />
-                                {errors.accountHolderName && <span className="error-text">{errors.accountHolderName}</span>}
-                            </div>
-
-                            <div className="form-group">
-                                <label className="form-label">BANK NAME *</label>
-                                <input
-                                    type="text"
-                                    name="bankName"
-                                    className={`form-input ${errors.bankName ? 'error' : ''}`}
-                                    value={formData.bankName}
-                                    onChange={handleChange}
-                                    placeholder="e.g., State Bank of India"
-                                />
-                                {errors.bankName && <span className="error-text">{errors.bankName}</span>}
-                            </div>
-
-                            <div className="form-group">
-                                <label className="form-label">BANK ACCOUNT NUMBER *</label>
-                                <input
-                                    type="text"
-                                    name="bankAccount"
-                                    className={`form-input ${errors.bankAccount ? 'error' : ''}`}
-                                    value={formData.bankAccount}
-                                    onChange={handleChange}
-                                    placeholder="Enter account number"
-                                />
-                                {errors.bankAccount && <span className="error-text">{errors.bankAccount}</span>}
-                            </div>
-
-                            <div className="form-group">
-                                <label className="form-label">IFSC CODE *</label>
-                                <input
-                                    type="text"
-                                    name="ifsc"
-                                    className={`form-input ${errors.ifsc ? 'error' : ''}`}
-                                    value={formData.ifsc}
-                                    onChange={handleChange}
-                                    placeholder="SBIN0001234"
-                                    maxLength="11"
-                                    style={{ textTransform: 'uppercase' }}
-                                />
-                                {errors.ifsc && <span className="error-text">{errors.ifsc}</span>}
-                            </div>
-                        </div>
-                    )}
+                      )}
+                    </div>
+                    <div className="upload-info">
+                      <label className="upload-btn">
+                        <Upload size={18} />
+                        Upload Photo
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handlePhotoChange}
+                          style={{ display: 'none' }}
+                        />
+                      </label>
+                      <p className="upload-help-text">PNG, JPG up to 2MB (Optional)</p>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="modal-footer">
-                    <button className="btn btn-primary" onClick={handleNext}>
-                        {currentStep === 3 ? 'Complete Profile' : 'Next'}
-                    </button>
+                {/* Right Column: Personal Info Fields */}
+                <div className="personal-info-fields">
+                  <div className="form-group">
+                    <label className="form-label">FULL NAME *</label>
+                    <input
+                      type="text"
+                      name="name"
+                      className={`form-input ${errors.name ? 'error' : ''}`}
+                      value={formData.name}
+                      onChange={handleChange}
+                      placeholder="Enter your full name"
+                    />
+                    {errors.name && <span className="error-text">{errors.name}</span>}
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">EMAIL ADDRESS *</label>
+                    <input
+                      type="email"
+                      name="email"
+                      className={`form-input ${errors.email ? 'error' : ''}`}
+                      value={formData.email}
+                      onChange={handleChange}
+                      placeholder="your@email.com"
+                    />
+                    {errors.email && <span className="error-text">{errors.email}</span>}
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">PHONE NUMBER *</label>
+                    <input
+                      type="tel"
+                      name="phone"
+                      className={`form-input ${errors.phone ? 'error' : ''}`}
+                      value={formData.phone}
+                      onChange={handleChange}
+                      placeholder="+91 98765 43210"
+                    />
+                    {errors.phone && <span className="error-text">{errors.phone}</span>}
+                  </div>
                 </div>
+              </div>
             </div>
+          )}
 
-            <style>{`
+          {/* Step 2: KYC Details */}
+          {currentStep === 2 && (
+            <div className="form-step">
+              <h3 className="step-title">
+                <FileText size={24} />
+                KYC Details
+              </h3>
+              <p className="step-description">
+                These details are required for payment processing and verification
+              </p>
+
+              <div className="form-group">
+                <label className="form-label">PAN NUMBER *</label>
+                <input
+                  type="text"
+                  name="pan"
+                  className={`form-input ${errors.pan ? 'error' : ''}`}
+                  value={formData.pan}
+                  onChange={handleChange}
+                  placeholder="ABCDE1234F"
+                  maxLength="10"
+                  style={{ textTransform: 'uppercase' }}
+                />
+                {errors.pan && <span className="error-text">{errors.pan}</span>}
+              </div>
+              <div className="form-group">
+                <label className="form-label">AADHAR NUMBER *</label>
+                <div className="input-group-with-btn">
+                  <input
+                    type="text"
+                    name="aadhar"
+                    className={`form-input ${errors.aadhar ? 'error' : ''}`}
+                    value={formData.aadhar}
+                    onChange={handleChange}
+                    placeholder="1234 5678 9012"
+                    maxLength="14"
+                    disabled={isOtpVerified}
+                  />
+                  {!isOtpVerified && (
+                    <button
+                      type="button"
+                      className="btn-otp-send"
+                      onClick={sendOtp}
+                      disabled={sendingOtp || otpTimer > 0}
+                    >
+                      {sendingOtp ? 'Sending...' : otpTimer > 0 ? `Resend in ${otpTimer}s` : 'Send OTP'}
+                    </button>
+                  )}
+                  {isOtpVerified && (
+                    <span className="verified-badge">
+                      <CheckCircle size={16} /> Verified
+                    </span>
+                  )}
+                </div>
+                {errors.aadhar && <span className="error-text">{errors.aadhar}</span>}
+              </div>
+
+              {otpSent && !isOtpVerified && (
+                <div className="form-group otp-verification-box">
+                  <label className="form-label">ENTER 6-DIGIT OTP *</label>
+                  <div className="input-group-with-btn">
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={otpInput}
+                      onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="000000"
+                      maxLength={6}
+                    />
+                    <button
+                      type="button"
+                      className="btn-otp-verify"
+                      onClick={verifyOtp}
+                      disabled={verifyingOtp}
+                    >
+                      {verifyingOtp ? 'Verifying...' : 'Verify OTP'}
+                    </button>
+                  </div>
+                  <p className="otp-help-text">OTP has been sent to your Aadhar registered mobile number.</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Step 3: Bank Details */}
+          {currentStep === 3 && (
+            <div className="form-step">
+              <h3 className="step-title">
+                <CreditCard size={24} />
+                Bank Account Details
+              </h3>
+              <p className="step-description">
+                Your earnings will be transferred to this account
+              </p>
+
+              <div className="form-group">
+                <label className="form-label">ACCOUNT HOLDER NAME *</label>
+                <input
+                  type="text"
+                  name="accountHolderName"
+                  className={`form-input ${errors.accountHolderName ? 'error' : ''}`}
+                  value={formData.accountHolderName}
+                  onChange={handleChange}
+                  placeholder="As per bank records"
+                />
+                {errors.accountHolderName && <span className="error-text">{errors.accountHolderName}</span>}
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">BANK NAME *</label>
+                <input
+                  type="text"
+                  name="bankName"
+                  className={`form-input ${errors.bankName ? 'error' : ''}`}
+                  value={formData.bankName}
+                  onChange={handleChange}
+                  placeholder="e.g., State Bank of India"
+                />
+                {errors.bankName && <span className="error-text">{errors.bankName}</span>}
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">BANK ACCOUNT NUMBER *</label>
+                <input
+                  type="text"
+                  name="bankAccount"
+                  className={`form-input ${errors.bankAccount ? 'error' : ''}`}
+                  value={formData.bankAccount}
+                  onChange={handleChange}
+                  placeholder="Enter account number"
+                />
+                {errors.bankAccount && <span className="error-text">{errors.bankAccount}</span>}
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">IFSC CODE *</label>
+                <input
+                  type="text"
+                  name="ifsc"
+                  className={`form-input ${errors.ifsc ? 'error' : ''}`}
+                  value={formData.ifsc}
+                  onChange={handleChange}
+                  placeholder="SBIN0001234"
+                  maxLength="11"
+                  style={{ textTransform: 'uppercase' }}
+                />
+                {errors.ifsc && <span className="error-text">{errors.ifsc}</span>}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="modal-footer">
+          <button className="btn btn-primary" onClick={handleNext}>
+            {currentStep === 3 ? 'Complete Profile' : 'Next'}
+          </button>
+        </div>
+      </div>
+
+      <style>{`
         .modal-overlay {
           position: fixed;
           top: 0;
@@ -1126,9 +1165,44 @@ const ProfileCompletionModal = ({ user, onComplete, onClose }) => {
             padding: 14px 24px;
           }
         }
+        .otp-message {
+          position: fixed;
+          top: 20px;
+          right: 20px;
+          max-width: 350px;
+          padding: 1rem;
+          padding-right: 40px;
+          border-radius: 8px;
+          font-size: 0.875rem;
+          line-height: 1.4;
+          z-index: 10001;
+          box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+          animation: slideInRight 0.4s ease-out;
+          backdrop-filter: blur(10px);
+          color: white;
+        }
+        .otp-message.success { background: rgba(16, 185, 129, 0.95); border: 1px solid #10b981; }
+        .otp-message.error { background: rgba(239, 68, 68, 0.95); border: 1px solid #ef4444; }
+        .otp-message.info { background: rgba(59, 130, 246, 0.95); border: 1px solid #3b82f6; }
+        .otp-message-close {
+          position: absolute;
+          top: 5px;
+          right: 5px;
+          background: none;
+          border: none;
+          color: white;
+          font-size: 20px;
+          cursor: pointer;
+          opacity: 0.7;
+        }
+        .otp-message-close:hover { opacity: 1; }
+        @keyframes slideInRight {
+          from { transform: translateX(100%); opacity: 0; }
+          to { transform: translateX(0); opacity: 1; }
+        }
       `}</style>
-        </div>
-    );
+    </div>
+  );
 };
 
 export default ProfileCompletionModal;

@@ -50,7 +50,7 @@ const UploadSong = ({ initialData = null, isStandalone = false, onBack = null })
 
     // Dynamic master data from database
     const [labels, setLabels] = useState([]);
-    const [assignedLabel, setAssignedLabel] = useState('');
+    const [assignedLabels, setAssignedLabels] = useState([]);
 
     const languages = ['English', 'Hindi', 'Tamil', 'Telugu', 'Punjabi', 'Bengali', 'Marathi', 'Malayalam', 'Kannada', 'Gujarati', 'Bhojpuri', 'Haryanvi', 'Rajasthani', 'Odia', 'Assamese'];
     const lyricsLanguages = ['No Language', 'English', 'Hindi', 'Tamil', 'Telugu', 'Punjabi', 'Bengali', 'Marathi', 'Malayalam', 'Kannada', 'Gujarati', 'Bhojpuri', 'Haryanvi', 'Rajasthani', 'Odia', 'Assamese'];
@@ -85,21 +85,28 @@ const UploadSong = ({ initialData = null, isStandalone = false, onBack = null })
                     }
                 });
 
-                // Fetch artist's assigned label
+                // Fetch artist's assigned labels
                 if (user?.uid) {
                     const assignedLabelRef = dbRefImport(database, `masterData/artistLabelAssignments/${user.uid}`);
                     unsubscribeAssignedLabel = onValue(assignedLabelRef, (snapshot) => {
                         if (snapshot.exists()) {
-                            const label = snapshot.val();
-                            setAssignedLabel(label);
-                            // Auto-populate the label field with assigned label
-                            setFormData(prev => ({
-                                ...prev,
-                                label: label,
-                                pLine: `℗ ${new Date().getFullYear()} ${label}`,
-                                cLine: `© ${new Date().getFullYear()} ${label}`
-                            }));
-                            console.log('Assigned label:', label);
+                            const data = snapshot.val();
+                            const labelsArray = Array.isArray(data) ? data : [data];
+                            setAssignedLabels(labelsArray);
+
+                            // If there's only one label, auto-populate it
+                            if (labelsArray.length === 1) {
+                                const label = labelsArray[0];
+                                setFormData(prev => ({
+                                    ...prev,
+                                    label: label,
+                                    pLine: `℗ ${new Date().getFullYear()} ${label}`,
+                                    cLine: `© ${new Date().getFullYear()} ${label}`
+                                }));
+                            }
+                            console.log('Assigned labels:', labelsArray);
+                        } else {
+                            setAssignedLabels([]);
                         }
                     });
                 }
@@ -554,12 +561,39 @@ const UploadSong = ({ initialData = null, isStandalone = false, onBack = null })
 
                                 <div className="form-group">
                                     <label className="form-label">Select Label *</label>
-                                    {assignedLabel ? (
+                                    {assignedLabels.length > 1 ? (
+                                        <div>
+                                            <select
+                                                name="label"
+                                                className="form-select"
+                                                value={formData.label}
+                                                onChange={handleLabelChange}
+                                                style={{
+                                                    background: 'rgba(168, 85, 247, 0.1)',
+                                                    border: '1px solid rgba(168, 85, 247, 0.3)',
+                                                    color: '#A855F7'
+                                                }}
+                                            >
+                                                <option value="">Choose Label</option>
+                                                {assignedLabels.map(label => (
+                                                    <option key={label} value={label}>{label}</option>
+                                                ))}
+                                            </select>
+                                            <small style={{
+                                                display: 'block',
+                                                marginTop: '0.5rem',
+                                                color: 'rgba(168, 85, 247, 0.8)',
+                                                fontSize: '0.75rem'
+                                            }}>
+                                                ✓ Choose from your assigned labels
+                                            </small>
+                                        </div>
+                                    ) : assignedLabels.length === 1 ? (
                                         <div className="assigned-label-display">
                                             <input
                                                 type="text"
                                                 className="form-input"
-                                                value={assignedLabel}
+                                                value={assignedLabels[0]}
                                                 readOnly
                                                 disabled
                                                 style={{

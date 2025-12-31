@@ -30,21 +30,15 @@ const Profile = () => {
     branch: user?.branch || ''
   });
 
-  // OTP State
+  // OTP State for Aadhar Verification
   const [isOtpVerified, setIsOtpVerified] = useState(user?.otpVerified || false);
   const [sendingOtp, setSendingOtp] = useState(false);
   const [verifyingOtp, setVerifyingOtp] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otpInput, setOtpInput] = useState('');
-  const [generatedOtp, setGeneratedOtp] = useState(null);
   const [otpTimer, setOtpTimer] = useState(0);
-
-  // Accordion state for sections
-  const [openSections, setOpenSections] = useState({
-    personal: true,
-    kyc: false,
-    banking: false
-  });
+  const [requestId, setRequestId] = useState(null); // For backend API
+  const [otpMessage, setOtpMessage] = useState(''); // For inline messages
 
   // Timer effect
   useEffect(() => {
@@ -57,6 +51,40 @@ const Profile = () => {
     return () => clearInterval(interval);
   }, [otpTimer]);
 
+  // Sync verified DOB from Aadhar to Personal Info
+  useEffect(() => {
+    if (user?.otpVerified && user?.verifiedDob) {
+      const dobParts = user.verifiedDob.split('-');
+      if (dobParts.length === 3) {
+        const formattedDob = `${dobParts[2]}-${dobParts[1]}-${dobParts[0]}`;
+        setFormData(prev => ({
+          ...prev,
+          dob: formattedDob
+        }));
+      }
+    }
+  }, [user?.verifiedDob, user?.otpVerified]);
+
+  // Auto-dismiss OTP message after 5 seconds
+  useEffect(() => {
+    if (otpMessage) {
+      const timer = setTimeout(() => {
+        setOtpMessage('');
+      }, 5000); // 5 seconds
+
+      return () => clearTimeout(timer);
+    }
+  }, [otpMessage]);
+
+  // Accordion state for sections
+  const [openSections, setOpenSections] = useState({
+    personal: true,
+    kyc: false,
+    banking: user?.otpVerified || false  // Auto-open if OTP verified
+  });
+
+
+
   const toggleSection = (section) => {
     if (section === 'banking' && !isOtpVerified) {
       alert('Please verify your Aadhar with OTP first to access Bank Details.');
@@ -68,110 +96,116 @@ const Profile = () => {
     }));
   };
 
+  // Backend API (Deployed on Google Cloud Run)
+  const BACKEND_BASE_URL = 'https://kycapi-udqmpp6qhq-uc.a.run.app';
+  const OTP_GENERATE_URL = `${BACKEND_BASE_URL}/api/generate-otp`;
+  const OTP_VERIFY_URL = `${BACKEND_BASE_URL}/api/verify-otp`;
+
   const sendOtp = async () => {
-    if (!formData.phone || formData.phone.length < 10) {
-      alert('Please enter a valid phone number first.');
-      return;
-    }
-    if (!formData.aadhar || formData.aadhar.length < 12) {
-      alert('Please enter a valid 12-digit Aadhar number.');
+    if (!formData.aadhar || formData.aadhar.replace(/\s/g, '').length !== 12) {
+      setOtpMessage('⚠️ Please enter a valid 12-digit Aadhar number.');
       return;
     }
 
     try {
       setSendingOtp(true);
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
+      setOtpMessage('📤 Sending OTP to your Aadhar registered mobile...');
+      const aadharNumber = formData.aadhar.replace(/\s/g, '');
 
-      const sanitizedEmail = user.email.replace(/\./g, '_');
-      const userRef = dbRef(database, `artist/${sanitizedEmail}`);
+      console.log('Sending OTP to Aadhar:', aadharNumber);
 
-      console.log('Sending OTP:', otp, 'to', formData.phone);
+      const response = await fetch(OTP_GENERATE_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          id_number: aadharNumber  // Backend expects id_number
+        })
+      });
 
-      // SMS gateway configuration (matching your provided code)
-      const username = "Experts";
-      const authkey = "ba9dcdcdfcXX"; // NOTE: Replace XX with your real key
-      const senderId = "EXTSKL";
-      const accusage = "1";
+      const data = await response.json();
+      console.log('OTP Generate Response:', data);
 
-      const phoneNumber = String(formData.phone).trim();
-      const mobiles = "+91" + phoneNumber;
-
-      // Exact message template from your snippet
-      let message = `Your Verification Code for login is ${otp}. - Expertskill Technology.`;
-      message = message.replace(/ /g, "%20");
-
-      const mainUrl = "https://mobicomm.dove-sms.com//submitsms.jsp?";
-      const url = `${mainUrl}user=${username}&key=${authkey}&mobile=${mobiles}&message=${message}&accusage=${accusage}&senderid=${senderId}`;
-
-      console.log('SMS API URL:', url);
-
-      const response = await fetch(url, { method: 'GET' });
-      const responseText = await response.text();
-      console.log('SMS API Response:', responseText);
-
-      if (responseText.toLowerCase().includes('success')) {
-        // Save OTP to Firebase for verification
-        await update(userRef, {
-          tempOtp: otp,
-          otpSentAt: new Date().toISOString()
-        });
-
+      if (data.status_code === 200 && data.status === 'success') {
+        setRequestId(data.request_id);
         setOtpSent(true);
         setOtpTimer(300); // 5 minutes
-        alert(`OTP sent successfully to +91-${phoneNumber}`);
+        setOtpMessage('✅ OTP sent successfully to your Aadhar registered mobile number!');
+      } else if (data.status_code === 400 && data.data?.otp_sent) {
+        setRequestId(data.request_id);
+        setOtpSent(true);
+        setOtpTimer(300);
+        setOtpMessage('✅ OTP sent successfully!');
       } else {
-        throw new Error(`Failed to send OTP: ${responseText}`);
+        setOtpMessage('❌ ' + (data.message || data.data?.message || 'Failed to send OTP. Please check your Aadhar number.'));
       }
     } catch (error) {
       console.error('Error sending OTP:', error);
-      alert(error.message || 'Failed to send OTP. Please try again.');
+      setOtpMessage('❌ Failed to send OTP. Please try again.');
     } finally {
       setSendingOtp(false);
     }
   };
 
   const verifyOtp = async () => {
-    if (!otpInput) {
-      alert('Please enter the OTP.');
+    if (!otpInput || otpInput.length !== 6) {
+      setOtpMessage('⚠️ Please enter the 6-digit OTP.');
+      return;
+    }
+
+    if (!requestId) {
+      setOtpMessage('⚠️ Session expired. Please resend OTP.');
       return;
     }
 
     setVerifyingOtp(true);
+    setOtpMessage('🔄 Verifying OTP...');
+
     try {
-      const sanitizedEmail = user.email.replace(/\./g, '_');
-      const userRef = dbRef(database, `artist/${sanitizedEmail}`);
+      console.log('Verifying OTP...');
 
-      // Get the stored OTP from Firebase
-      const snapshot = await get(userRef);
-      if (!snapshot.exists()) {
-        throw new Error('User data not found.');
-      }
+      const response = await fetch(OTP_VERIFY_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          request_id: requestId,
+          otp: otpInput
+        })
+      });
 
-      const userData = snapshot.val();
-      if (!userData.tempOtp) {
-        throw new Error('No active OTP found. Please send a new one.');
-      }
+      const data = await response.json();
+      console.log('OTP Verify Response:', data);
 
-      if (userData.tempOtp === otpInput.trim()) {
-        // Mark as verified and clear temp OTP
+      if (data.status_code === 200 && data.status === 'success' && data.data) {
+        // Mark as verified in Firebase
+        const sanitizedEmail = user.email.replace(/\./g, '_');
+        const userRef = dbRef(database, `artist/${sanitizedEmail}`);
+
         await update(userRef, {
           otpVerified: true,
-          tempOtp: null,
-          otpVerifiedAt: new Date().toISOString()
+          aadharVerified: true,
+          aadharVerifiedAt: new Date().toISOString(),
+          verifiedName: data.data.full_name || '',
+          verifiedGender: data.data.gender || '',
+          verifiedDob: data.data.dob || ''
         });
 
         setIsOtpVerified(true);
         setOtpSent(false);
         setOtpTimer(0);
         setOtpInput('');
-        alert('Aadhar verified successfully! Bank Details are now unlocked.');
+        setRequestId(null);
+        setOtpMessage(`✅ Aadhar verified successfully!\n👤 Name: ${data.data.full_name}\n🔓 Bank Details are now unlocked.`);
         setOpenSections(prev => ({ ...prev, banking: true }));
       } else {
-        alert('The OTP you entered does not match. Please check and try again.');
+        setOtpMessage('❌ ' + (data.message || 'Invalid OTP. Please try again.'));
       }
     } catch (error) {
       console.error('Error verifying OTP:', error);
-      alert(error.message || 'Verification failed.');
+      setOtpMessage('❌ Verification failed. Please try again.');
     } finally {
       setVerifyingOtp(false);
     }
@@ -203,26 +237,12 @@ const Profile = () => {
   const handleSaveProfile = async (e) => {
     e.preventDefault();
 
-    // Validate required fields
-    if (!formData.name || !formData.phone) {
-      alert('Please fill in all required personal information fields');
-      return;
-    }
+    // Check if profile is fully complete
+    const hasPersonalInfo = formData.name && formData.phone;
+    const hasKYCInfo = formData.pan && formData.aadhar && isOtpVerified;
+    const hasBankInfo = formData.accountHolderName && formData.bankName && formData.bankAccount && formData.ifsc;
 
-    if (!formData.pan || !formData.aadhar) {
-      alert('Please fill in all required KYC details');
-      return;
-    }
-
-    if (!isOtpVerified) {
-      alert('Please verify your Aadhar with OTP before saving.');
-      return;
-    }
-
-    if (!formData.accountHolderName || !formData.bankName || !formData.bankAccount || !formData.ifsc) {
-      alert('Please fill in all required bank details');
-      return;
-    }
+    const isFullyComplete = hasPersonalInfo && hasKYCInfo && hasBankInfo;
 
     try {
       setSaving(true);
@@ -233,8 +253,9 @@ const Profile = () => {
 
       const updatedData = {
         ...formData,
-        otpVerified: true,
-        profileCompleted: true,
+        otpVerified: isOtpVerified,
+        aadharVerified: isOtpVerified,
+        profileCompleted: isFullyComplete,
         updatedAt: new Date().toISOString()
       };
 
@@ -243,11 +264,14 @@ const Profile = () => {
       // Update AuthContext
       await updateProfile(updatedData);
 
-      alert('Profile saved successfully!');
-
-      // Navigate to dashboard if this was first-time profile completion
-      if (!user.profileCompleted) {
-        navigate('/artist/dashboard');
+      if (isFullyComplete) {
+        alert('Profile completed and saved successfully!');
+        // Navigate to dashboard if this was first-time profile completion
+        if (!user.profileCompleted) {
+          navigate('/artist/dashboard');
+        }
+      } else {
+        alert('Progress saved! Please complete all sections (including Aadhar OTP verification) to access the dashboard.');
       }
     } catch (error) {
       console.error('Error saving profile:', error);
@@ -256,6 +280,7 @@ const Profile = () => {
       setSaving(false);
     }
   };
+
 
   const handlePhotoClick = () => {
     fileInputRef.current?.click();
@@ -411,7 +436,9 @@ const Profile = () => {
               {openSections.personal && (
                 <div className="form-grid">
                   <div className="form-group">
-                    <label className="form-label">Full Name *</label>
+                    <label className="form-label">
+                      Full Name *
+                    </label>
                     <input
                       type="text"
                       name="name"
@@ -451,13 +478,22 @@ const Profile = () => {
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Date of Birth</label>
+                    <label className="form-label">
+                      Date of Birth
+                      {user?.verifiedDob && user?.otpVerified && (
+                        <span className="verified-badge" style={{ marginLeft: '8px', fontSize: '0.75rem' }}>
+                          <CheckCircle size={14} /> Verified from Aadhar
+                        </span>
+                      )}
+                    </label>
                     <input
                       type="date"
                       name="dob"
                       className="form-input"
                       value={formData.dob}
                       onChange={handleInputChange}
+                      disabled={user?.verifiedDob && user?.otpVerified}
+                      style={user?.verifiedDob && user?.otpVerified ? { backgroundColor: 'rgba(16, 185, 129, 0.05)', cursor: 'not-allowed' } : {}}
                     />
                   </div>
                 </div>
@@ -486,6 +522,7 @@ const Profile = () => {
                       value={formData.pan}
                       onChange={handleInputChange}
                       placeholder="ABCDE1234F"
+                      disabled={user?.profileCompleted}
                       required
                     />
                   </div>
@@ -542,21 +579,27 @@ const Profile = () => {
                           {verifyingOtp ? 'Verifying...' : 'Verify OTP'}
                         </button>
                       </div>
-                      <p className="otp-help-text">OTP has been sent to your registered mobile number.</p>
+                      <p className="otp-help-text">OTP has been sent to your Aadhar registered mobile number.</p>
                     </div>
                   )}
 
-                  <div className="form-group">
-                    <label className="form-label">GST Number</label>
-                    <input
-                      type="text"
-                      name="gst"
-                      className="form-input"
-                      value={formData.gst}
-                      onChange={handleInputChange}
-                      placeholder="Optional"
-                    />
-                  </div>
+
+                  {/* OTP Status Message - Toast Notification */}
+                  {otpMessage && (
+                    <div className={`otp-message ${otpMessage.includes('✅') ? 'success' : otpMessage.includes('❌') ? 'error' : 'info'}`}>
+                      <button
+                        className="otp-message-close"
+                        onClick={() => setOtpMessage('')}
+                        aria-label="Close"
+                      >
+                        ×
+                      </button>
+                      {otpMessage.split('\n').map((line, i) => (
+                        <div key={i}>{line}</div>
+                      ))}
+                    </div>
+                  )}
+
                 </div>
               )}
             </div>
@@ -582,6 +625,7 @@ const Profile = () => {
                       className="form-input"
                       value={formData.accountHolderName}
                       onChange={handleInputChange}
+                      disabled={user?.profileCompleted}
                       required
                     />
                   </div>
@@ -594,6 +638,7 @@ const Profile = () => {
                       className="form-input"
                       value={formData.bankName}
                       onChange={handleInputChange}
+                      disabled={user?.profileCompleted}
                       required
                     />
                   </div>
@@ -606,6 +651,7 @@ const Profile = () => {
                       className="form-input"
                       value={formData.bankAccount}
                       onChange={handleInputChange}
+                      disabled={user?.profileCompleted}
                       required
                     />
                   </div>
@@ -619,6 +665,7 @@ const Profile = () => {
                       value={formData.ifsc}
                       onChange={handleInputChange}
                       placeholder="SBIN0001234"
+                      disabled={user?.profileCompleted}
                       required
                     />
                   </div>
@@ -631,6 +678,7 @@ const Profile = () => {
                       className="form-input"
                       value={formData.branch}
                       onChange={handleInputChange}
+                      disabled={user?.profileCompleted}
                     />
                   </div>
                 </div>
@@ -1023,6 +1071,74 @@ const Profile = () => {
         .lock-icon {
           font-size: 1rem;
           margin-left: var(--space-xs);
+        }
+
+        .otp-message {
+          position: fixed;
+          top: 80px;
+          right: 20px;
+          max-width: 400px;
+          padding: var(--space-md);
+          padding-right: 40px;
+          border-radius: var(--radius-md);
+          font-size: 0.875rem;
+          line-height: 1.6;
+          z-index: 9999;
+          box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+          animation: slideInRight 0.4s ease-out;
+          backdrop-filter: blur(10px);
+        }
+
+        .otp-message.success {
+          background: rgba(16, 185, 129, 0.95);
+          border: 1px solid rgba(16, 185, 129, 1);
+          color: white;
+        }
+
+        .otp-message.error {
+          background: rgba(239, 68, 68, 0.95);
+          border: 1px solid rgba(239, 68, 68, 1);
+          color: white;
+        }
+
+        .otp-message.info {
+          background: rgba(59, 130, 246, 0.95);
+          border: 1px solid rgba(59, 130, 246, 1);
+          color: white;
+        }
+
+        .otp-message-close {
+          position: absolute;
+          top: 8px;
+          right: 8px;
+          background: rgba(255, 255, 255, 0.2);
+          border: none;
+          color: white;
+          font-size: 24px;
+          width: 28px;
+          height: 28px;
+          border-radius: 50%;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          line-height: 1;
+          transition: background 0.2s ease;
+        }
+
+        .otp-message-close:hover {
+          background: rgba(255, 255, 255, 0.3);
+        }
+
+        @keyframes slideInRight {
+          from { 
+            opacity: 0; 
+            transform: translateX(100px);
+          }
+          to { 
+            opacity: 1; 
+            transform: translateX(0);
+          }
         }
 
         @keyframes slideDown {

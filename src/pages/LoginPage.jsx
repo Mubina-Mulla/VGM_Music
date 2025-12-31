@@ -60,15 +60,18 @@ const LoginPage = () => {
         const hasPersonalInfo = result.user.name && result.user.email && result.user.phone;
         const hasKYCInfo = result.user.pan && result.user.aadhar;
         const hasBankInfo = result.user.bankAccount && result.user.ifsc && result.user.bankName && result.user.accountHolderName;
-        const isProfileComplete = (hasPersonalInfo && hasKYCInfo && hasBankInfo) || result.user.profileCompleted === true;
+        const hasOTPVerification = result.user.otpVerified === true || result.user.aadharVerified === true;
+        const isProfileComplete = (hasPersonalInfo && hasKYCInfo && hasBankInfo && hasOTPVerification) || result.user.profileCompleted === true;
 
         console.log('🔍 [LoginPage] Profile check:', {
           hasPersonalInfo,
           hasKYCInfo,
           hasBankInfo,
+          hasOTPVerification,
           profileCompleted: result.user.profileCompleted,
           isProfileComplete
         });
+
 
         if (isProfileComplete) {
           console.log('🔀 [LoginPage] Profile complete, navigating to /artist/dashboard');

@@ -474,9 +474,83 @@ const SongApprovals = () => {
                     </div>
                 </div>
 
+
+                {/* Pending Songs Section */}
+                <div style={{ marginBottom: 'var(--space-3xl)' }}>
+                    <h2 style={{ marginBottom: 'var(--space-lg)' }}>Pending Songs ({pendingSongs.length})</h2>
+                    <div className="table-container">
+                        <table className="table">
+                            <thead>
+                                <tr>
+                                    <th>Song Details</th>
+                                    <th>Artist</th>
+                                    <th>Genre</th>
+                                    <th>Language</th>
+                                    <th>Upload Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {pendingSongs.length > 0 ? (
+                                    pendingSongs.map(song => (
+                                        <tr key={song.id}>
+                                            <td>
+                                                <div className="song-details">
+                                                    <div className="song-icon">
+                                                        <Music size={20} />
+                                                    </div>
+                                                    <div>
+                                                        <div className="song-title">{song.title}</div>
+                                                        <div className="song-album">{song.label || 'Independent'}</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div>
+                                                    <div>{song.primaryArtist || song.artistName}</div>
+                                                    <div style={{ fontSize: '0.75rem', color: 'var(--color-text-tertiary)' }}>
+                                                        {song.artistEmail || song.uploadedBy}
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>{song.genre}</td>
+                                            <td>{song.trackLanguage}</td>
+                                            <td>{song.uploadDate ? new Date(song.uploadDate).toLocaleDateString() : 'N/A'}</td>
+                                            <td>
+                                                <div className="action-buttons">
+                                                    <button
+                                                        className="btn btn-sm btn-success"
+                                                        onClick={() => handleApprove(song)}
+                                                        title="Approve Song"
+                                                    >
+                                                        <CheckCircle size={16} />
+                                                    </button>
+                                                    <button
+                                                        className="btn btn-sm btn-danger"
+                                                        onClick={() => setSelectedSong(song)}
+                                                        title="Reject Song"
+                                                    >
+                                                        <XCircle size={16} />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr>
+                                        <td colSpan="6" style={{ textAlign: 'center', padding: '2rem', color: 'var(--color-text-secondary)' }}>
+                                            No pending songs to review
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
                 {/* Approved Songs Section */}
                 <div>
-                    <h2 style={{ marginBottom: 'var(--space-lg)' }}>Approved Songs</h2>
+                    <h2 style={{ marginBottom: 'var(--space-lg)' }}>Approved Songs ({approvedSongs.length})</h2>
                     <div className="table-container">
                         <table className="table">
                             <thead>

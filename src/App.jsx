@@ -26,6 +26,7 @@ import ContentManagement from './pages/admin/ContentManagement';
 import MasterData from './pages/admin/MasterData';
 import PaymentRequests from './pages/admin/PaymentRequests';
 import PaymentMigration from './pages/admin/PaymentMigration';
+import Reports from './pages/admin/Reports';
 
 import IndexPage from './landingpages/pages/Web/IndexPage';
 import NavbarPage from './landingpages/pages/Web/NavbarPage';
@@ -107,7 +108,9 @@ function App() {
                         path="/artist/dashboard"
                         element={
                             <ProtectedRoute allowedRoles={['artist']}>
-                                <ArtistDashboard />
+                                <ProfileGuard>
+                                    <ArtistDashboard />
+                                </ProfileGuard>
                             </ProtectedRoute>
                         }
                     />
@@ -155,7 +158,9 @@ function App() {
                         path="/artist/profile"
                         element={
                             <ProtectedRoute allowedRoles={['artist']}>
-                                <Profile />
+                                <ProfileGuard>
+                                    <Profile />
+                                </ProfileGuard>
                             </ProtectedRoute>
                         }
                     />
@@ -163,7 +168,9 @@ function App() {
                         path="/artist/cms"
                         element={
                             <ProtectedRoute allowedRoles={['artist']}>
-                                <CMSChannels />
+                                <ProfileGuard>
+                                    <CMSChannels />
+                                </ProfileGuard>
                             </ProtectedRoute>
                         }
                     />
@@ -246,6 +253,14 @@ function App() {
                         element={
                             <ProtectedRoute allowedRoles={['admin']}>
                                 <PaymentMigration />
+                            </ProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/admin/reports"
+                        element={
+                            <ProtectedRoute allowedRoles={['admin']}>
+                                <Reports />
                             </ProtectedRoute>
                         }
                     />
