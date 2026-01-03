@@ -446,8 +446,8 @@ const IndexPage = () => {
             <div className="landing-footer-left">
               <h3>Address</h3>
               <p>
-                Jath ,<br />
-                Sangli 416404<br />
+                Sangli - Miraj  ,<br />
+                Sangli 416414 <br />
                 India
               </p>
             </div>
@@ -474,8 +474,8 @@ const IndexPage = () => {
             <div className="landing-footer-right">
               <h3>Contact</h3>
               <p>
-                Phone: +91 9373119744<br />
-                Email: vijayjabagond111@gmail.com
+                Phone: +91 7020650501<br />
+                Email: Loksetumedia@gmail.com
               </p>
               <div className="social-media-icons">
                 <a
@@ -507,7 +507,7 @@ const IndexPage = () => {
           </div>
           <div className="landing-footer-bottom">
             <p>
-              &copy; 2025 Digital Marketing Agency , All rights reserved. Designed By&nbsp;
+              &copy; 2025 Music Platfrom  , All rights reserved. Designed By&nbsp;
               Infoyashonand Technology Pvt. Ltd..
             </p>
           </div>
