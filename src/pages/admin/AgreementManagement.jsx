@@ -785,7 +785,8 @@ const AgreementManagement = () => {
         const pdfUrl = URL.createObjectURL(pdfBlob);
         const tempLink = document.createElement('a');
         tempLink.href = pdfUrl;
-        tempLink.download = `Agreement_${agreement.agreementNumber}.pdf`;
+        const artistName = agreement.artistName.replace(/\s+/g, '_'); // Replace spaces with underscores
+        tempLink.download = `Agreement_${artistName}.pdf`;
         tempLink.click();
         URL.revokeObjectURL(pdfUrl);
 

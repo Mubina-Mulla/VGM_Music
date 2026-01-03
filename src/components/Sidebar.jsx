@@ -66,7 +66,6 @@ const Sidebar = ({ role = 'artist' }) => {
     { to: '/artist/earnings', icon: DollarSign, label: 'Earnings' },
     { to: '/artist/claims', icon: AlertCircle, label: 'Claims' },
     { to: '/artist/cms', icon: Youtube, label: 'CMS' },
-    { to: '/artist/agreements', icon: FileSignature, label: 'Agreements' },
   ];
 
   const adminLinks = [
