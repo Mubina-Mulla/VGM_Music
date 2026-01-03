@@ -65,6 +65,16 @@ const Profile = () => {
     }
   }, [user?.verifiedDob, user?.otpVerified]);
 
+  // Sync verified Name from Aadhar to Personal Info
+  useEffect(() => {
+    if (user?.otpVerified && user?.verifiedName) {
+      setFormData(prev => ({
+        ...prev,
+        name: user.verifiedName
+      }));
+    }
+  }, [user?.verifiedName, user?.otpVerified]);
+
   // Auto-dismiss OTP message after 5 seconds
   useEffect(() => {
     if (otpMessage) {
@@ -176,29 +186,95 @@ const Profile = () => {
         })
       });
 
+
       const data = await response.json();
-      console.log('OTP Verify Response:', data);
+      console.log('📦 OTP Verify Response:', data);
+      console.log('📦 Full Response Data:', JSON.stringify(data, null, 2));
 
       if (data.status_code === 200 && data.status === 'success' && data.data) {
+        console.log('✅ Verification successful!');
+        console.log('👤 Received Name:', data.data.full_name);
+        console.log('📅 Received DOB:', data.data.dob);
+        console.log('⚧ Received Gender:', data.data.gender);
+
         // Mark as verified in Firebase
         const sanitizedEmail = user.email.replace(/\./g, '_');
         const userRef = dbRef(database, `artist/${sanitizedEmail}`);
 
-        await update(userRef, {
+        const verifiedData = {
           otpVerified: true,
           aadharVerified: true,
           aadharVerifiedAt: new Date().toISOString(),
           verifiedName: data.data.full_name || '',
           verifiedGender: data.data.gender || '',
           verifiedDob: data.data.dob || ''
-        });
+        };
+        console.log('💾 Saving to Firebase:', verifiedData);
+
+
+        await update(userRef, verifiedData);
+
+        // Update AuthContext to trigger re-render
+        await updateProfile(verifiedData);
+
+        // Update form data immediately for name
+        setFormData(prev => ({
+          ...prev,
+          name: data.data.full_name || prev.name
+        }));
+
+        // Update form data for DOB (convert DD-MM-YYYY to YYYY-MM-DD)
+        if (data.data.dob) {
+          console.log('📅 Received DOB from Aadhar:', data.data.dob);
+
+          // Try to parse DOB - it might come in different formats
+          let formattedDob = '';
+          const dobString = data.data.dob.toString();
+
+          // Check if it's DD-MM-YYYY format
+          if (dobString.includes('-')) {
+            const dobParts = dobString.split('-');
+            if (dobParts.length === 3) {
+              // If first part is day (DD-MM-YYYY)
+              if (dobParts[0].length <= 2) {
+                formattedDob = `${dobParts[2]}-${dobParts[1]}-${dobParts[0]}`;
+                console.log('✅ Converted DD-MM-YYYY to YYYY-MM-DD:', formattedDob);
+              }
+              // If first part is year (YYYY-MM-DD) - already in correct format
+              else if (dobParts[0].length === 4) {
+                formattedDob = dobString;
+                console.log('✅ Already in YYYY-MM-DD format:', formattedDob);
+              }
+            }
+          }
+          // Check if it's DD/MM/YYYY format
+          else if (dobString.includes('/')) {
+            const dobParts = dobString.split('/');
+            if (dobParts.length === 3) {
+              formattedDob = `${dobParts[2]}-${dobParts[1]}-${dobParts[0]}`;
+              console.log('✅ Converted DD/MM/YYYY to YYYY-MM-DD:', formattedDob);
+            }
+          }
+
+          if (formattedDob) {
+            console.log('🔄 Updating form DOB to:', formattedDob);
+            setFormData(prev => ({
+              ...prev,
+              dob: formattedDob
+            }));
+          } else {
+            console.error('❌ Could not parse DOB format:', dobString);
+          }
+        } else {
+          console.warn('⚠️ No DOB received from Aadhar API');
+        }
 
         setIsOtpVerified(true);
         setOtpSent(false);
         setOtpTimer(0);
         setOtpInput('');
         setRequestId(null);
-        setOtpMessage(`✅ Aadhar verified successfully!\n👤 Name: ${data.data.full_name}\n🔓 Bank Details are now unlocked.`);
+        setOtpMessage(`✅ Aadhar verified successfully!\n👤 Name: ${data.data.full_name}\n🎂 DOB: ${data.data.dob}\n🔓 Bank Details are now unlocked.`);
         setOpenSections(prev => ({ ...prev, banking: true }));
       } else {
         setOtpMessage('❌ ' + (data.message || 'Invalid OTP. Please try again.'));
@@ -366,6 +442,22 @@ const Profile = () => {
       <Sidebar role="artist" />
 
       <main className="dashboard-main">
+        {/* Top-Right Toast Notification for OTP Messages */}
+        {otpMessage && (
+          <div className={`toast-notification ${otpMessage.includes('✅') ? 'toast-success' : otpMessage.includes('❌') ? 'toast-error' : 'toast-info'}`}>
+            <button
+              className="toast-close"
+              onClick={() => setOtpMessage('')}
+              aria-label="Close"
+            >
+              ×
+            </button>
+            {otpMessage.split('\n').map((line, i) => (
+              <div key={i} className="toast-line">{line}</div>
+            ))}
+          </div>
+        )}
+
         <div className="profile-page">
           {/* Combined Profile Card with Form */}
           <form onSubmit={handleSaveProfile} className="profile-details-form glass-card-elevated">
@@ -438,6 +530,11 @@ const Profile = () => {
                   <div className="form-group">
                     <label className="form-label">
                       Full Name *
+                      {user?.verifiedName && user?.otpVerified && (
+                        <span className="verified-badge" style={{ marginLeft: '8px', fontSize: '0.75rem' }}>
+                          <CheckCircle size={14} /> Verified from Aadhar
+                        </span>
+                      )}
                     </label>
                     <input
                       type="text"
@@ -445,8 +542,15 @@ const Profile = () => {
                       className="form-input"
                       value={formData.name}
                       onChange={handleInputChange}
+                      disabled={user?.verifiedName && user?.otpVerified}
+                      style={user?.verifiedName && user?.otpVerified ? { backgroundColor: 'rgba(16, 185, 129, 0.05)', cursor: 'not-allowed' } : {}}
                       required
                     />
+                    {user?.verifiedName && user?.otpVerified && (
+                      <p className="field-help-text" style={{ marginTop: '6px', fontSize: '0.75rem', color: 'rgba(16, 185, 129, 0.8)' }}>
+                        ✓ This name is verified from your Aadhar card
+                      </p>
+                    )}
                   </div>
 
                   <div className="form-group">
@@ -583,22 +687,6 @@ const Profile = () => {
                     </div>
                   )}
 
-
-                  {/* OTP Status Message - Toast Notification */}
-                  {otpMessage && (
-                    <div className={`otp-message ${otpMessage.includes('✅') ? 'success' : otpMessage.includes('❌') ? 'error' : 'info'}`}>
-                      <button
-                        className="otp-message-close"
-                        onClick={() => setOtpMessage('')}
-                        aria-label="Close"
-                      >
-                        ×
-                      </button>
-                      {otpMessage.split('\n').map((line, i) => (
-                        <div key={i}>{line}</div>
-                      ))}
-                    </div>
-                  )}
 
                 </div>
               )}
@@ -1073,61 +1161,74 @@ const Profile = () => {
           margin-left: var(--space-xs);
         }
 
-        .otp-message {
+
+        /* Toast Notification - Top Right */
+        .toast-notification {
           position: fixed;
           top: 80px;
           right: 20px;
           max-width: 400px;
+          min-width: 300px;
           padding: var(--space-md);
-          padding-right: 40px;
-          border-radius: var(--radius-md);
+          padding-right: 45px;
+          border-radius: var(--radius-lg);
           font-size: 0.875rem;
           line-height: 1.6;
           z-index: 9999;
-          box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+          box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
           animation: slideInRight 0.4s ease-out;
-          backdrop-filter: blur(10px);
+          backdrop-filter: blur(12px);
         }
 
-        .otp-message.success {
-          background: rgba(16, 185, 129, 0.95);
+        .toast-success {
+          background: linear-gradient(135deg, rgba(16, 185, 129, 0.95), rgba(5, 150, 105, 0.95));
           border: 1px solid rgba(16, 185, 129, 1);
           color: white;
         }
 
-        .otp-message.error {
-          background: rgba(239, 68, 68, 0.95);
+        .toast-error {
+          background: linear-gradient(135deg, rgba(239, 68, 68, 0.95), rgba(220, 38, 38, 0.95));
           border: 1px solid rgba(239, 68, 68, 1);
           color: white;
         }
 
-        .otp-message.info {
-          background: rgba(59, 130, 246, 0.95);
+        .toast-info {
+          background: linear-gradient(135deg, rgba(59, 130, 246, 0.95), rgba(37, 99, 235, 0.95));
           border: 1px solid rgba(59, 130, 246, 1);
           color: white;
         }
 
-        .otp-message-close {
+        .toast-line {
+          margin-bottom: 4px;
+          font-weight: 500;
+        }
+
+        .toast-line:last-child {
+          margin-bottom: 0;
+        }
+
+        .toast-close {
           position: absolute;
-          top: 8px;
-          right: 8px;
+          top: 10px;
+          right: 10px;
           background: rgba(255, 255, 255, 0.2);
           border: none;
           color: white;
           font-size: 24px;
-          width: 28px;
-          height: 28px;
+          width: 30px;
+          height: 30px;
           border-radius: 50%;
           cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
           line-height: 1;
-          transition: background 0.2s ease;
+          transition: all 0.2s ease;
         }
 
-        .otp-message-close:hover {
-          background: rgba(255, 255, 255, 0.3);
+        .toast-close:hover {
+          background: rgba(255, 255, 255, 0.35);
+          transform: scale(1.1);
         }
 
         @keyframes slideInRight {

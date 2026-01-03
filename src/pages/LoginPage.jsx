@@ -10,26 +10,7 @@ const LoginPage = () => {
   const { login, user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
-  // Redirect logic removed to always show login form as per user request
-  // useEffect(() => {
-  //   if (isAuthenticated && user) {
-  //     if (user.role === 'admin') {
-  //       navigate('/admin/dashboard', { replace: true });
-  //     } else if (user.role === 'artist') {
-  //       // Check if profile is complete
-  //       const hasPersonalInfo = user.name && user.email && user.phone;
-  //       const hasKYCInfo = user.pan && user.aadhar;
-  //       const hasBankInfo = user.bankAccount && user.ifsc && user.bankName && user.accountHolderName;
-  //       const isProfileComplete = (hasPersonalInfo && hasKYCInfo && hasBankInfo) || user.profileCompleted === true;
-
-  //       if (isProfileComplete) {
-  //         navigate('/artist/dashboard', { replace: true });
-  //       } else {
-  //         navigate('/artist/profile', { replace: true });
-  //       }
-  //     }
-  //   }
-  // }, [isAuthenticated, user, navigate]);
+  
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -52,7 +33,7 @@ const LoginPage = () => {
       console.log('🎭 [LoginPage] User role for navigation:', result.user.role);
 
       // Navigate based on role
-      if (result.user.role === 'admin') {
+      if (result.user.role === 'admin' ) {
         console.log('🔀 [LoginPage] Navigating to /admin/dashboard');
         navigate('/admin/dashboard');
       } else if (result.user.role === 'artist') {

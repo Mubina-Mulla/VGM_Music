@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Music, TrendingUp, Users, Award, Shield, Globe, Video, DollarSign, Instagram, Facebook } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
@@ -46,6 +46,59 @@ const IndexPage = () => {
   const handleHeroMouseLeave = () => {
     setCursorPos({ x: 50, y: 50 });
     setParallax({ x: 0, y: 0 });
+  };
+
+  // Load Razorpay script
+  useEffect(() => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    document.body.appendChild(script);
+    return () => {
+      document.body.removeChild(script);
+    };
+  }, []);
+
+  // Razorpay payment handler
+  const handlePayment = (planName, amount) => {
+    const options = {
+      key: 'rzp_test_RyAk3DGa85x3tr', // Razorpay Test Key ID
+      amount: amount * 100, // Amount in paise (multiply by 100)
+      currency: 'INR',
+      name: 'LokSetu Music Platform',
+      description: `${planName} Subscription`,
+      image: '/logo.png', // Add your logo here
+      handler: function (response) {
+        // Payment successful
+        alert(`Payment Successful! Payment ID: ${response.razorpay_payment_id}`);
+        console.log('Payment Response:', response);
+        // Here you can redirect to dashboard or save payment details
+        // window.location.href = '/login';
+      },
+      prefill: {
+        name: '',
+        email: '',
+        contact: ''
+      },
+      notes: {
+        plan: planName
+      },
+      theme: {
+        color: '#7C4DFF'
+      },
+      modal: {
+        ondismiss: function () {
+          console.log('Payment cancelled by user');
+        }
+      }
+    };
+
+    if (window.Razorpay) {
+      const rzp = new window.Razorpay(options);
+      rzp.open();
+    } else {
+      alert('Razorpay SDK not loaded. Please try again.');
+    }
   };
 
   return (
@@ -227,7 +280,7 @@ const IndexPage = () => {
               </div>
 
               <div className="pricing-card-footer">
-                <Link to="/login" className="btn-plan">Get Started</Link>
+                <button onClick={() => handlePayment('BASIC PLAN', 999)} className="btn-plan">Get Started</button>
               </div>
             </div>
 
@@ -298,7 +351,7 @@ const IndexPage = () => {
               </div>
 
               <div className="pricing-card-footer">
-                <Link to="/login" className="btn-plan">Get Started</Link>
+                <button onClick={() => handlePayment('STANDARD PLAN', 4999)} className="btn-plan">Get Started</button>
               </div>
             </div>
 
@@ -364,7 +417,7 @@ const IndexPage = () => {
               </div>
 
               <div className="pricing-card-footer">
-                <Link to="/login" className="btn-plan">Get Started</Link>
+                <button onClick={() => handlePayment('PREMIUM / WHITE LABEL', 9999)} className="btn-plan">Get Started</button>
               </div>
             </div>
           </div>
@@ -393,8 +446,8 @@ const IndexPage = () => {
             <div className="landing-footer-left">
               <h3>Address</h3>
               <p>
-                Sangli - Miraj - Kupawad,<br />
-                Sangli 416414<br />
+                Jath ,<br />
+                Sangli 416404<br />
                 India
               </p>
             </div>
@@ -421,8 +474,8 @@ const IndexPage = () => {
             <div className="landing-footer-right">
               <h3>Contact</h3>
               <p>
-                Phone: +91 7020650501<br />
-                Email: Loksetumedia@gmail.com
+                Phone: +91 9373119744<br />
+                Email: vijayjabagond111@gmail.com
               </p>
               <div className="social-media-icons">
                 <a

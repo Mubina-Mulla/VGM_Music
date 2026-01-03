@@ -725,7 +725,6 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                                         <th>Amount</th>
                                         <th>Payment Date</th>
                                         <th>Payment Mode</th>
-                                        <th>Status</th>
                                         <th>Action</th>
                                     </tr>
                                 </thead>
@@ -784,7 +783,7 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                                             }
                                             return true;
                                         }).length > 0 ? null : (
-                                            <tr><td colSpan="6" style={{ textAlign: 'center' }}>
+                                            <tr><td colSpan="5" style={{ textAlign: 'center' }}>
                                                 {searchTerm || statusFilter !== 'all' || selectedDate ? 'No Payment found matching filters' : 'No payment requests yet'}
                                             </td></tr>
                                         )
@@ -883,58 +882,30 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                                                     {payment.paymentMode || 'N/A'}
                                                 </span>
                                             </td>
-                                            <td>
-                                                {payment.status === 'pending' && <span className="badge badge-warning">Pending</span>}
-                                                {payment.status === 'paid' && <span className="badge badge-success">Paid</span>}
-                                            </td>
-                                            <td>
-                                                {payment.status === 'pending' && (
-                                                    <button className="btn btn-sm btn-success" onClick={() => {
-                                                        // Accept payment and show invoice
-                                                        const emailKey = user.email.replace(/\./g, '_');
-                                                        const updatedPayment = {
-                                                            ...payment,
-                                                            status: 'paid',
-                                                            paidAt: new Date().toISOString(),
-                                                            acceptedAt: new Date().toISOString()
-                                                        };
 
-                                                        update(ref(database, `payments/${emailKey}/${payment.id}`), {
-                                                            status: 'paid',
-                                                            paidAt: new Date().toISOString(),
-                                                            acceptedAt: new Date().toISOString()
-                                                        }).then(() => {
-                                                            showToast('Payment accepted!', 'success');
-                                                            fetchPayments();
-                                                        });
-                                                    }}>
-                                                        <Check size={16} /> Accept
+                                            <td>
+                                                {/* Direct Invoice & File Display - No Accept Button */}
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                                    <button className="btn btn-sm btn-info" onClick={() => generateInvoice(payment)}>
+                                                        <FileDown size={16} /> Invoice
                                                     </button>
-                                                )}
-                                                {(payment.status === 'paid' || payment.status === 'accepted') && (
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                                        <span style={{ color: 'var(--color-success)' }}>✓ Completed</span>
-                                                        <button className="btn btn-sm btn-info" onClick={() => generateInvoice(payment)}>
-                                                            <FileDown size={16} /> Invoice
-                                                        </button>
-                                                        {payment.csvFileURL && (
-                                                            <a
-                                                                href={payment.csvFileURL}
-                                                                download={payment.csvFile || 'payment_details.csv'}
-                                                                className="btn btn-sm btn-secondary"
-                                                                title="Download Payment File"
-                                                                style={{
-                                                                    display: 'inline-flex',
-                                                                    alignItems: 'center',
-                                                                    gap: '6px',
-                                                                    textDecoration: 'none'
-                                                                }}
-                                                            >
-                                                                <FileDown size={16} /> File
-                                                            </a>
-                                                        )}
-                                                    </div>
-                                                )}
+                                                    {payment.csvFileURL && (
+                                                        <a
+                                                            href={payment.csvFileURL}
+                                                            download={payment.csvFile || 'payment_details.csv'}
+                                                            className="btn btn-sm btn-secondary"
+                                                            title="Download Payment File"
+                                                            style={{
+                                                                display: 'inline-flex',
+                                                                alignItems: 'center',
+                                                                gap: '6px',
+                                                                textDecoration: 'none'
+                                                            }}
+                                                        >
+                                                            <FileDown size={16} /> File
+                                                        </a>
+                                                    )}
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}
@@ -987,7 +958,6 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                                         <th>Month</th>
                                         <th>Amount</th>
                                         <th>Payment Mode</th>
-                                        <th>Status</th>
                                         <th>File</th>
                                         <th>Action</th>
                                     </tr>
@@ -1017,7 +987,7 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
 
                                         return matchesSearch && matchesStatus;
                                     }).length === 0 ? (
-                                        <tr><td colSpan="7" style={{ textAlign: 'center' }}>
+                                        <tr><td colSpan="6" style={{ textAlign: 'center' }}>
                                             {searchTerm ? 'No payment history matching search' : 'No payment history'}
                                         </td></tr>
                                     ) : Object.keys(groupedPayments)
@@ -1095,13 +1065,6 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                                                             )}
                                                         </td>
                                                         <td>
-                                                            {latestPayment.status === 'paid' ? (
-                                                                <span className="badge badge-success">Paid</span>
-                                                            ) : (
-                                                                <span className="badge badge-warning">Pending</span>
-                                                            )}
-                                                        </td>
-                                                        <td>
                                                             {latestPayment.csvFileURL ? (
                                                                 <a
                                                                     href={latestPayment.csvFileURL}
@@ -1156,13 +1119,6 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                                                                     <span className="badge badge-info">{payment.paymentMode}</span>
                                                                 ) : (
                                                                     <span style={{ color: 'var(--color-text-tertiary)' }}>—</span>
-                                                                )}
-                                                            </td>
-                                                            <td>
-                                                                {payment.status === 'paid' ? (
-                                                                    <span className="badge badge-success">Paid</span>
-                                                                ) : (
-                                                                    <span className="badge badge-warning">Pending</span>
                                                                 )}
                                                             </td>
                                                             <td>

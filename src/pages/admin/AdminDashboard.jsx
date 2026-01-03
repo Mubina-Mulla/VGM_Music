@@ -125,10 +125,34 @@ const AdminDashboard = () => {
         const data = snapshot.val();
         console.log('📦 Raw data from Firebase:', data);
 
-        const inquiriesArray = Object.keys(data).map(key => ({
-          id: key,
-          ...data[key]
-        }));
+        // Process inquiries and fetch artist status for completed ones
+        const inquiriesArray = await Promise.all(
+          Object.keys(data).map(async (key) => {
+            const inquiry = {
+              id: key,
+              ...data[key]
+            };
+
+            // If inquiry is completed, fetch the artist's actual status
+            if (inquiry.status === 'completed' && inquiry.artistUid) {
+              try {
+                const artistRef = ref(database, `artist/${inquiry.artistUid}`);
+                const artistSnapshot = await get(artistRef);
+
+                if (artistSnapshot.exists()) {
+                  const artistData = artistSnapshot.val();
+                  // Only sync the isBlocked flag from artist data
+                  // Keep inquiry status as 'completed' always
+                  inquiry.isBlocked = artistData.isBlocked || false;
+                }
+              } catch (error) {
+                console.error('Error fetching artist status for UID:', inquiry.artistUid, error);
+              }
+            }
+
+            return inquiry;
+          })
+        );
         console.log('📋 Processed inquiries array:', inquiriesArray);
         console.log('🔢 Number of inquiries:', inquiriesArray.length);
 
@@ -244,9 +268,8 @@ const AdminDashboard = () => {
 
       console.log('Firebase Auth account created with UID:', user.uid);
 
-      // Create artist entry in Realtime Database using email as key
-      const sanitizedEmail = currentInquiry.email.trim().replace(/\./g, '_');
-      const artistRef = ref(database, `artist/${sanitizedEmail}`);
+      // Create artist entry in Realtime Database using UID
+      const artistRef = ref(database, `artist/${user.uid}`);
       const artistData = {
         uid: user.uid,
         email: currentInquiry.email.trim(),
@@ -280,7 +303,7 @@ const AdminDashboard = () => {
       };
 
       await set(artistRef, artistData);
-      console.log('Artist data saved to database by email:', artistData);
+      console.log('Artist data saved to database by UID:', artistData);
 
       // Sign out the newly created artist to restore admin session
       const adminUser = JSON.parse(localStorage.getItem('vgm_user'));
@@ -676,13 +699,29 @@ This is an automated message. Please do not reply to this email.
 
   const handleBlockArtist = async (inquiry) => {
     if (!inquiry || !inquiry.email) {
-      showNotificationMessage('Invalid inquiry data', 'error');
+      showNotif('Invalid inquiry data', 'error');
       return;
     }
 
-    const artistEmail = inquiry.email;
-    const sanitizedEmail = artistEmail.replace(/\./g, '_');
-    const currentStatus = inquiry.status || 'active';
+    if (!inquiry.artistUid) {
+      showNotif('Artist UID not found', 'error');
+      return;
+    }
+
+    // Fetch current artist status from database to ensure we have the latest status
+    let currentStatus = 'active';
+    try {
+      const artistRef = ref(database, `artist/${inquiry.artistUid}`);
+      const artistSnapshot = await get(artistRef);
+      if (artistSnapshot.exists()) {
+        currentStatus = artistSnapshot.val().status || 'active';
+      }
+    } catch (error) {
+      console.error('Error fetching artist status:', error);
+      // Fallback to inquiry status if artist fetch fails
+      currentStatus = inquiry.status === 'completed' ? (inquiry.isBlocked ? 'deactive' : 'active') : 'active';
+    }
+
     const isCurrentlyDeactive = currentStatus === 'deactive';
     const action = isCurrentlyDeactive ? 'activate' : 'deactivate';
     const newStatus = isCurrentlyDeactive ? 'active' : 'deactive';
@@ -696,8 +735,8 @@ This is an automated message. Please do not reply to this email.
     }
 
     try {
-      // Update artist status in database
-      const artistRef = ref(database, `artist/${sanitizedEmail}`);
+      // Update artist status in database using UID
+      const artistRef = ref(database, `artist/${inquiry.artistUid}`);
       await update(artistRef, {
         status: newStatus,
         statusUpdatedAt: new Date().toISOString(),
@@ -706,11 +745,12 @@ This is an automated message. Please do not reply to this email.
         isBlocked: newStatus === 'deactive',
       });
 
-      // Also update the inquiry record
-      const inquiryRef = ref(database, `inquiries/${inquiry.id}`);
+      // Also update the inquiry record in the CORRECT path (inquiryCall not inquiries)
+      // Keep status as 'completed' always, only toggle isBlocked flag
+      const inquiryRef = ref(database, `inquiryCall/${inquiry.id}`);
       await update(inquiryRef, {
-        status: newStatus,
         isBlocked: newStatus === 'deactive',
+        statusUpdatedAt: new Date().toISOString(),
       });
 
       // Reload inquiries to reflect the change
@@ -720,10 +760,10 @@ This is an automated message. Please do not reply to this email.
         ? `✅ ${inquiry.fullName} has been ACTIVATED successfully. Account is now active.`
         : `🚫 ${inquiry.fullName} has been DEACTIVATED successfully. Login access disabled.`;
 
-      showNotificationMessage(successMessage, 'success');
+      showNotif(successMessage, 'success');
     } catch (error) {
       console.error('Error activating/deactivating artist:', error);
-      showNotificationMessage(`Failed to ${action} artist. Please try again.`, 'error');
+      showNotif(`Failed to ${action} artist. Please try again.`, 'error');
     }
   };
 
@@ -1675,7 +1715,8 @@ This is an automated message. Please do not reply to this email.
                               <span className={`status-badge ${inquiry.status === 'completed' ? 'status-completed' : 'status-pending'}`}>
                                 {inquiry.status === 'completed' ? 'Completed' : 'Pending'}
                               </span>
-                              {(inquiry.status === 'deactive' || inquiry.isBlocked) && (
+                              {/* Show deactivated badge if artist is blocked */}
+                              {(inquiry.isBlocked && inquiry.status === 'completed') && (
                                 <span className="status-badge" style={{ background: '#dc2626', color: 'white', fontSize: '0.75rem' }}>
                                   🔴 DEACTIVATED
                                 </span>
@@ -1712,11 +1753,11 @@ This is an automated message. Please do not reply to this email.
                             {inquiry.status === 'completed' && (
                               <>
                                 <button
-                                  className={`btn-icon ${(inquiry.status === 'deactive' || inquiry.isBlocked) ? 'danger' : 'success'}`}
+                                  className={`btn-icon ${inquiry.isBlocked ? 'danger' : 'success'}`}
                                   onClick={() => handleBlockArtist(inquiry)}
-                                  title={(inquiry.status === 'deactive' || inquiry.isBlocked) ? 'Click to Activate Artist' : 'Click to Deactivate Artist'}
+                                  title={inquiry.isBlocked ? 'Click to Activate Artist' : 'Click to Deactivate Artist'}
                                 >
-                                  {(inquiry.status === 'deactive' || inquiry.isBlocked) ? <XCircle size={20} /> : <CheckCircle size={20} />}
+                                  {inquiry.isBlocked ? <XCircle size={20} /> : <CheckCircle size={20} />}
                                 </button>
                                 <button
                                   className="btn-icon danger"
@@ -2701,16 +2742,30 @@ This is an automated message. Please do not reply to this email.
           border-color: rgba(255, 255, 255, 0.3);
         }
 
+        .btn-icon.success {
+          background: linear-gradient(135deg, #10b981, #059669);
+          border-color: #10b981;
+          color: white;
+        }
+
         .btn-icon.success:hover {
-          background: rgba(34, 197, 94, 0.2);
+          background: linear-gradient(135deg, #059669, #047857);
           border-color: rgb(34, 197, 94);
-          color: rgb(34, 197, 94);
+          color: white;
+          box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-icon.danger {
+          background: linear-gradient(135deg, #ef4444, #dc2626);
+          border-color: #ef4444;
+          color: white;
         }
 
         .btn-icon.danger:hover {
-          background: rgba(239, 68, 68, 0.2);
+          background: linear-gradient(135deg, #dc2626, #b91c1c);
           border-color: rgb(239, 68, 68);
-          color: rgb(239, 68, 68);
+          color: white;
+          box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
         }
 
         .btn-icon.info:hover {

@@ -59,9 +59,9 @@ export const AuthProvider = ({ children }) => {
                 return;
             }
 
-            // Check artist
-            const sanitizedEmail = firebaseUser.email.replace(/\./g, '_');
-            const artistRef = ref(database, `artist/${sanitizedEmail}`);
+            // Check artist - using UID instead of email
+            console.log('🔍 [refreshUserData] Checking artist at: artist/' + firebaseUser.uid);
+            const artistRef = ref(database, `artist/${firebaseUser.uid}`);
             const artistSnap = await get(artistRef);
 
             if (artistSnap.exists()) {
@@ -84,6 +84,27 @@ export const AuthProvider = ({ children }) => {
     const login = async (email, password) => {
         try {
             console.log('🔐 [AuthContext] Login attempt with email:', email);
+
+            // ⭐ STATIC ADMIN LOGIN CHECK
+            if (email.trim() === 'jadhavvijay9865@gmail.com' && password === 'Vijay@2504') {
+                console.log('👑 [AuthContext] Static admin login detected');
+
+                const staticAdmin = {
+                    uid: 'static-admin-ram',
+                    email: 'jadhavvijay9865@gmail.com',
+                    name: 'Vijay Admin',
+                    role: 'admin',
+                    isStaticAdmin: true
+                };
+
+                console.log('✅ [AuthContext] Static admin logged in:', staticAdmin);
+
+                setUser(staticAdmin);
+                setIsAuthenticated(true);
+                sessionStorage.setItem("vgm_user", JSON.stringify(staticAdmin));
+
+                return { success: true, user: staticAdmin };
+            }
 
             // 🔥 Firebase Authentication
             const userCredential = await signInWithEmailAndPassword(auth, email, password);
@@ -120,10 +141,9 @@ export const AuthProvider = ({ children }) => {
                 return { success: true, user: finalUser };
             }
 
-            // 🔍 Check Artist Role - using email
-            const sanitizedEmail = fbUser.email.replace(/\./g, '_');
-            console.log('🔍 [AuthContext] Checking artist database at: artist/' + sanitizedEmail);
-            const artistRef = ref(database, "artist/" + sanitizedEmail);
+            // 🔍 Check Artist Role - using UID instead of email
+            console.log('🔍 [AuthContext] Checking artist database at: artist/' + fbUser.uid);
+            const artistRef = ref(database, "artist/" + fbUser.uid);
             const artistSnap = await get(artistRef);
             console.log('📊 [AuthContext] Artist snapshot exists?:', artistSnap.exists());
 
@@ -187,8 +207,8 @@ export const AuthProvider = ({ children }) => {
                 accountHolderName: ''
             };
 
-            // Save minimal profile to database
-            const newArtistRef = ref(database, "artist/" + sanitizedEmail);
+            // Save minimal profile to database using UID
+            const newArtistRef = ref(database, "artist/" + fbUser.uid);
             await set(newArtistRef, {
                 ...minimalUser,
                 createdAt: new Date().toISOString(),
@@ -314,9 +334,8 @@ export const AuthProvider = ({ children }) => {
                     // Admin: stored at admin/{uid}
                     userPath = `admin/${user.uid}`;
                 } else if (role === 'artist') {
-                    // Artist: stored at artist/{sanitizedEmail}
-                    const sanitizedEmail = user.email.replace(/\./g, '_');
-                    userPath = `artist/${sanitizedEmail}`;
+                    // Artist: stored at artist/{uid}
+                    userPath = `artist/${user.uid}`;
                 } else {
                     // Fallback for old users
                     userPath = `users/${user.uid}`;

@@ -16,6 +16,7 @@ import Earnings from './pages/artist/Earnings';
 import Claims from './pages/artist/Claims';
 import Profile from './pages/artist/Profile';
 import CMSChannels from './pages/artist/CMSChannels';
+import Agreements from './pages/artist/Agreements';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import UserApprovals from './pages/admin/UserApprovals';
 import SongApprovals from './pages/admin/SongApprovals';
@@ -27,6 +28,7 @@ import MasterData from './pages/admin/MasterData';
 import PaymentRequests from './pages/admin/PaymentRequests';
 import PaymentMigration from './pages/admin/PaymentMigration';
 import Reports from './pages/admin/Reports';
+import AgreementManagement from './pages/admin/AgreementManagement';
 
 import IndexPage from './landingpages/pages/Web/IndexPage';
 import NavbarPage from './landingpages/pages/Web/NavbarPage';
@@ -174,6 +176,16 @@ function App() {
                             </ProtectedRoute>
                         }
                     />
+                    <Route
+                        path="/artist/agreements"
+                        element={
+                            <ProtectedRoute allowedRoles={['artist']}>
+                                <ProfileGuard>
+                                    <Agreements />
+                                </ProfileGuard>
+                            </ProtectedRoute>
+                        }
+                    />
 
                     {/* Admin Routes */}
                     <Route
@@ -253,6 +265,14 @@ function App() {
                         element={
                             <ProtectedRoute allowedRoles={['admin']}>
                                 <PaymentMigration />
+                            </ProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/admin/agreements"
+                        element={
+                            <ProtectedRoute allowedRoles={['admin']}>
+                                <AgreementManagement />
                             </ProtectedRoute>
                         }
                     />
