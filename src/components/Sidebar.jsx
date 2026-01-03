@@ -21,7 +21,8 @@ import {
   Youtube,
   Database,
   FileText,
-  FileSignature
+  FileSignature,
+  Crown
 } from 'lucide-react';
 
 const Sidebar = ({ role = 'artist' }) => {
@@ -66,6 +67,7 @@ const Sidebar = ({ role = 'artist' }) => {
     { to: '/artist/earnings', icon: DollarSign, label: 'Earnings' },
     { to: '/artist/claims', icon: AlertCircle, label: 'Claims' },
     { to: '/artist/cms', icon: Youtube, label: 'CMS' },
+    { to: '/artist/premium', icon: Crown, label: 'Premium' },
   ];
 
   const adminLinks = [

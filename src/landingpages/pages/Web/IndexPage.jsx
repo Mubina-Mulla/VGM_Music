@@ -198,7 +198,7 @@ const IndexPage = () => {
       <section id="pricing" className="pricing-section">
         <div className="container">
           <div className="section-header">
-            <h2 className="section-title">Choose Your Plan</h2>
+            <h2 className="section-title">Premium Plans</h2>
             <p className="section-description">
               Professional music distribution plans designed for every stage of your music journey
             </p>
@@ -501,7 +501,7 @@ const IndexPage = () => {
               <h3>Quick Links</h3>
               <ul>
                 <li><a href="#home">Home</a></li>
-                <li><a href="#pricing">Pricing</a></li>
+                <li><a href="#pricing">Premium</a></li>
                 <li><a href="#services">Services</a></li>
                 <li><a href="#about">About</a></li>
                 <li><a href="#distribution-platforms">Distribution Platforms</a></li>

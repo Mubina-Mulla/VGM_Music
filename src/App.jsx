@@ -17,6 +17,7 @@ import Claims from './pages/artist/Claims';
 import Profile from './pages/artist/Profile';
 import CMSChannels from './pages/artist/CMSChannels';
 import Agreements from './pages/artist/Agreements';
+import Premium from './pages/artist/Premium';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import UserApprovals from './pages/admin/UserApprovals';
 import SongApprovals from './pages/admin/SongApprovals';
@@ -183,6 +184,16 @@ function App() {
                             <ProtectedRoute allowedRoles={['artist']}>
                                 <ProfileGuard>
                                     <Agreements />
+                                </ProfileGuard>
+                            </ProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/artist/premium"
+                        element={
+                            <ProtectedRoute allowedRoles={['artist']}>
+                                <ProfileGuard>
+                                    <Premium />
                                 </ProfileGuard>
                             </ProtectedRoute>
                         }

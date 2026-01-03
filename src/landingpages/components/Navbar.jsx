@@ -138,7 +138,7 @@ const Navbar = () => {
             onClick={() => scrollToSection('#pricing')}
             className={`vgm-navbar-link ${(isActive('#pricing') || location.pathname === '/pricing') ? 'active' : ''} text-xs md:text-sm font-semibold tracking-[0.18em] uppercase bg-transparent border-0`}
           >
-            Pricing
+            Premium
           </button>
 
           <button
@@ -262,7 +262,7 @@ const Navbar = () => {
               }}
               className={`vgm-navbar-mobile-link ${isActive('#pricing') ? 'active' : ''}`}
             >
-              Pricing
+              Premium
             </button>
 
             <button
