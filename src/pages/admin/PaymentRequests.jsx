@@ -322,7 +322,8 @@ const PaymentRequests = () => {
                 month: paymentMonth,
                 songTitle: `Payment - ${paymentMonth}`, // Display in earnings table
                 requestedAt: new Date().toISOString(),
-                status: 'pending', // Artist needs to accept
+                paidAt: new Date().toISOString(),
+                status: 'paid', // Directly paid
                 paymentMode: bulkPaymentMode,
                 notes: bulkPaymentNote,
                 initiatedBy: 'Admin',
@@ -340,10 +341,16 @@ const PaymentRequests = () => {
             await set(ref(database, `payments/${emailKey}/${paymentKey}`), paymentData);
             console.log('✅ Saved to payments node');
 
-            // Don't save to paymentHistory yet - wait for artist to accept
-            // paymentHistory will be updated when artist accepts the payment
+            // Save to paymentHistory node (for admin history)
+            console.log('💾 Saving to paymentHistory node...');
+            const historyRef = push(ref(database, 'paymentHistory'));
+            await set(historyRef, {
+                ...paymentData,
+                id: historyRef.key
+            });
+            console.log('✅ Saved to paymentHistory node');
 
-            showToast('Payment sent to artist! Waiting for acceptance.', 'success');
+            showToast('Payment Successful!', 'success');
             setSelectedArtist('');
             setPaymentMonth('');
             setBulkPaymentAmount('');
@@ -779,24 +786,6 @@ const PaymentRequests = () => {
 
                 {/* Stats Cards - All 4 in One Row */}
                 <div className="stats-grid-horizontal">
-                    <div
-                        className={`stat-card-horizontal glass-card clickable ${activeCard === 'pending' ? 'active' : ''}`}
-                        onClick={() => handleCardClick('pending')}
-                    >
-                        <div className="icon-circle orange">
-                            <Clock size={24} />
-                        </div>
-                        <div style={{ flex: 1 }}>
-                            <div className="stat-amount orange">{stats.pending}</div>
-                            <div className="stat-label-new">PENDING (Not Accepted)</div>
-                            <div style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.5)', marginTop: '4px' }}>
-                                ₹{stats.pendingAmount.toLocaleString()}
-                            </div>
-                        </div>
-                        <div className="card-expand-icon">
-                            {activeCard === 'pending' ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
-                        </div>
-                    </div>
 
                     <div
                         className={`stat-card-horizontal glass-card clickable ${activeCard === 'paid' ? 'active' : ''}`}
@@ -2191,9 +2180,12 @@ const PaymentRequests = () => {
 
                 .stats-grid-horizontal {
                     display: grid;
-                    grid-template-columns: repeat(5, 1fr);
+                    grid-template-columns: repeat(4, 1fr);
                     gap: 1.5rem;
                     margin-bottom: 2rem;
+                    max-width: 1200px;
+                    margin-left: auto;
+                    margin-right: auto;
                 }
 
                 .stat-card-horizontal {

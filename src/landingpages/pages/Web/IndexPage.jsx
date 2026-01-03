@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Music, TrendingUp, Users, Award, Shield, Globe, Video, DollarSign, Instagram, Facebook } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { useAuth } from '../../../context/AuthContext';
@@ -16,18 +16,29 @@ import concertBg from '../../assets/concert-bg.jpg';
 
 const IndexPage = () => {
   const { user, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const [cursorPos, setCursorPos] = useState({ x: 50, y: 50 });
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
   const [activeTab, setActiveTab] = useState('music');
+
+  const handleGetStarted = (e) => {
+    e.preventDefault();
+    if (isAuthenticated) {
+      if (user?.profileCompleted) {
+        navigate('/artist/dashboard');
+      } else {
+        navigate('/profile');
+      }
+    } else {
+      navigate('/login');
+    }
+  };
 
   // Check authentication before allowing payment
   const checkAuthAndProceed = (planName, amount, requiresPayment = true) => {
     // Check if user is logged in
     if (!isAuthenticated) {
-      const userConfirmed = confirm('Please login as an artist to subscribe to our plans.');
-      if (userConfirmed) {
-        window.location.href = '/login';
-      }
+      navigate('/login');
       return;
     }
 
@@ -39,19 +50,13 @@ const IndexPage = () => {
 
     // Check if profile is complete
     if (!user?.profileCompleted) {
-      const userConfirmed = confirm('Please complete your artist profile before subscribing to a plan.');
-      if (userConfirmed) {
-        window.location.href = '/profile';
-      }
+      navigate('/profile');
       return;
     }
 
     // If free plan, just redirect to dashboard
     if (!requiresPayment) {
-      const userConfirmed = confirm('Your free plan is ready!');
-      if (userConfirmed) {
-        window.location.href = '/artist/dashboard';
-      }
+      navigate('/artist/dashboard');
       return;
     }
 
@@ -173,7 +178,7 @@ const IndexPage = () => {
               analytics, royalty tracking, and admin control. Built for artists and labels.
             </p>
             <div className="hero-actions">
-              <Link to="/login" className="btn-get-started">
+              <Link to="/login" onClick={handleGetStarted} className="btn-get-started">
                 Get Started Free
               </Link>
               <Link to="/login" className="btn-sign-in">

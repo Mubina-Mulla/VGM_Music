@@ -106,6 +106,7 @@ function App() {
                     <Route path="/login" element={<LoginPage />} />
 
                     {/* Artist Routes */}
+                    <Route path="/artist" element={<Navigate to="/artist/dashboard" replace />} />
                     <Route
                         path="/artist/dashboard"
                         element={
@@ -188,6 +189,7 @@ function App() {
                     />
 
                     {/* Admin Routes */}
+                    <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
                     <Route
                         path="/admin/dashboard"
                         element={

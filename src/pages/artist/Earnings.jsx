@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import Sidebar from '../../components/Sidebar';
 import { IndianRupee, Send, Check, Clock, Music, Download, ArrowLeft, Search, X, Calendar, FileDown } from 'lucide-react';
 import { database } from '../../firebase';
-import { ref, get, update } from 'firebase/database';
+import { ref, get, update, onValue, off } from 'firebase/database';
 import { useToast, ToastContainer } from '../../components/Toast';
 
 const Earnings = () => {
@@ -42,14 +42,106 @@ const Earnings = () => {
 
     useEffect(() => {
         if (user?.uid && user?.email) {
-            // Fetch data in parallel for faster loading
-            Promise.all([
-                fetchSongs(),
-                fetchPayments()
-            ]).catch(error => {
-                console.error('Error fetching data:', error);
-                showToast('Error loading data', 'error');
+            fetchSongs();
+
+            const emailKey = user.email.replace(/\./g, '_');
+            const requestsRef = ref(database, `paymentRequests/${emailKey}`);
+            const adminPaymentsRef = ref(database, `payments/${emailKey}`);
+
+            let requestsData = [];
+            let adminPaymentsData = [];
+
+            // Helper to process and update state
+            const updateState = () => {
+                const allPayments = [...requestsData, ...adminPaymentsData];
+
+                // Sort by date (newest first)
+                allPayments.sort((a, b) => {
+                    const dateA = new Date(a.paidAt || a.requestedAt);
+                    const dateB = new Date(b.paidAt || b.requestedAt);
+                    return dateB - dateA;
+                });
+
+                // Group payments by month
+                const grouped = {};
+                allPayments.forEach(payment => {
+                    const paymentDate = new Date(payment.paidAt || payment.requestedAt);
+                    if (!isNaN(paymentDate.getTime())) {
+                        const monthKey = `${paymentDate.getFullYear()}-${String(paymentDate.getMonth() + 1).padStart(2, '0')}`;
+                        if (!grouped[monthKey]) {
+                            grouped[monthKey] = [];
+                        }
+                        grouped[monthKey].push(payment);
+                    }
+                });
+
+                // Sort each month's payments
+                Object.keys(grouped).forEach(monthKey => {
+                    grouped[monthKey].sort((a, b) => {
+                        const dateA = new Date(a.paidAt || a.requestedAt);
+                        const dateB = new Date(b.paidAt || b.requestedAt);
+                        return dateB - dateA;
+                    });
+                });
+
+                setPaymentRequests(allPayments);
+                setGroupedPayments(grouped);
+
+                // Extract available months
+                const months = new Set();
+                allPayments.forEach(payment => {
+                    const date = new Date(payment.paidAt || payment.requestedAt);
+                    if (!isNaN(date.getTime())) {
+                        const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                        months.add(monthKey);
+                    }
+                });
+                setAvailableMonths(Array.from(months).sort().reverse());
+                setLoadingPayments(false);
+            };
+
+            setLoadingPayments(true);
+
+            // Listener for Payment Requests
+            const unsubscribeRequests = onValue(requestsRef, (snapshot) => {
+                requestsData = [];
+                if (snapshot.exists()) {
+                    snapshot.forEach(child => {
+                        requestsData.push({
+                            id: child.key,
+                            type: 'request',
+                            ...child.val()
+                        });
+                    });
+                }
+                updateState();
+            }, (error) => {
+                console.error('Error fetching payment requests:', error);
+                setLoadingPayments(false);
             });
+
+            // Listener for Admin Payments
+            const unsubscribeAdminPayments = onValue(adminPaymentsRef, (snapshot) => {
+                adminPaymentsData = [];
+                if (snapshot.exists()) {
+                    snapshot.forEach(child => {
+                        adminPaymentsData.push({
+                            id: child.key,
+                            type: 'payment',
+                            ...child.val()
+                        });
+                    });
+                }
+                updateState();
+            }, (error) => {
+                console.error('Error fetching admin payments:', error);
+                setLoadingPayments(false);
+            });
+
+            return () => {
+                unsubscribeRequests();
+                unsubscribeAdminPayments();
+            };
         }
     }, [user?.uid, user?.email]);
 
@@ -74,92 +166,6 @@ const Earnings = () => {
         } catch (error) {
             console.error('Error fetching songs:', error);
             setLoadingSongs(false);
-            throw error;
-        }
-    };
-
-    const fetchPayments = async () => {
-        try {
-            setLoadingPayments(true);
-            const emailKey = user.email.replace(/\./g, '_');
-
-            // Fetch both payment sources in parallel
-            const [paymentsSnapshot, adminPaymentsSnapshot] = await Promise.all([
-                get(ref(database, `paymentRequests/${emailKey}`)),
-                get(ref(database, `payments/${emailKey}`))
-            ]);
-
-            const allPayments = [];
-
-            // Process payment requests
-            if (paymentsSnapshot.exists()) {
-                paymentsSnapshot.forEach(songChild => {
-                    allPayments.push({
-                        id: songChild.key,
-                        type: 'request',
-                        ...songChild.val()
-                    });
-                });
-            }
-
-            // Process admin payments
-            if (adminPaymentsSnapshot.exists()) {
-                adminPaymentsSnapshot.forEach(paymentChild => {
-                    allPayments.push({
-                        id: paymentChild.key,
-                        type: 'payment',
-                        ...paymentChild.val()
-                    });
-                });
-            }
-
-            // Sort by date (newest first)
-            allPayments.sort((a, b) => {
-                const dateA = new Date(a.paidAt || a.requestedAt);
-                const dateB = new Date(b.paidAt || b.requestedAt);
-                return dateB - dateA;
-            });
-
-            // Group payments by month instead of song title
-            const grouped = {};
-            allPayments.forEach(payment => {
-                const paymentDate = new Date(payment.paidAt || payment.requestedAt);
-                if (!isNaN(paymentDate.getTime())) {
-                    const monthKey = `${paymentDate.getFullYear()}-${String(paymentDate.getMonth() + 1).padStart(2, '0')}`;
-                    if (!grouped[monthKey]) {
-                        grouped[monthKey] = [];
-                    }
-                    grouped[monthKey].push(payment);
-                }
-            });
-
-            // Sort each month's payments by date (newest first)
-            Object.keys(grouped).forEach(monthKey => {
-                grouped[monthKey].sort((a, b) => {
-                    const dateA = new Date(a.paidAt || a.requestedAt);
-                    const dateB = new Date(b.paidAt || b.requestedAt);
-                    return dateB - dateA;
-                });
-            });
-
-            setPaymentRequests(allPayments);
-            setGroupedPayments(grouped);
-
-            // Extract available months from payments
-            const months = new Set();
-            allPayments.forEach(payment => {
-                const date = new Date(payment.paidAt || payment.requestedAt);
-                if (!isNaN(date.getTime())) {
-                    const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-                    months.add(monthKey);
-                }
-            });
-            setAvailableMonths(Array.from(months).sort().reverse());
-
-            setLoadingPayments(false);
-        } catch (error) {
-            console.error('Error fetching payments:', error);
-            setLoadingPayments(false);
             throw error;
         }
     };
