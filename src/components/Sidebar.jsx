@@ -456,6 +456,27 @@ const Sidebar = ({ role = 'artist' }) => {
 
           .sidebar-nav {
             padding: var(--space-md);
+            max-height: calc(100vh - 200px); /* Account for header and footer */
+            overflow-y: auto;
+            overflow-x: hidden;
+          }
+
+          /* Custom scrollbar for mobile nav */
+          .sidebar-nav::-webkit-scrollbar {
+            width: 4px;
+          }
+
+          .sidebar-nav::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+          }
+
+          .sidebar-nav::-webkit-scrollbar-thumb {
+            background: rgba(168, 85, 247, 0.5);
+            border-radius: 2px;
+          }
+
+          .sidebar-nav::-webkit-scrollbar-thumb:hover {
+            background: rgba(168, 85, 247, 0.7);
           }
 
           /* Enhanced mobile card visibility */
@@ -491,6 +512,10 @@ const Sidebar = ({ role = 'artist' }) => {
             padding: var(--space-md);
             background: rgba(255, 255, 255, 0.03);
             border-top: 1px solid rgba(168, 85, 247, 0.2);
+            flex-shrink: 0; /* Prevent footer from shrinking */
+            position: sticky;
+            bottom: 0;
+            z-index: 10;
           }
 
           .sidebar-user-avatar {

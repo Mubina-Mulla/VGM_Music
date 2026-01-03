@@ -39,11 +39,50 @@ const AdminDashboard = () => {
 
   // Load songs from localStorage and inquiries from Firebase
   useEffect(() => {
-    loadInquiries();
+    // Load inquiries in real-time from Firebase
+    const inquiriesRef = ref(database, 'inquiryCall');
+    const unsubscribeInquiries = onValue(inquiriesRef, async (snapshot) => {
+      if (snapshot.exists()) {
+        const data = snapshot.val();
+
+        // Process inquiries and fetch artist status for completed ones
+        const inquiriesArray = await Promise.all(
+          Object.keys(data).map(async (key) => {
+            const inquiry = {
+              id: key,
+              ...data[key]
+            };
+
+            // If inquiry is completed, fetch the artist's actual status
+            if (inquiry.status === 'completed' && inquiry.artistUid) {
+              try {
+                const artistRef = ref(database, `artist/${inquiry.artistUid}`);
+                const artistSnapshot = await get(artistRef);
+
+                if (artistSnapshot.exists()) {
+                  const artistData = artistSnapshot.val();
+                  // Only sync the isBlocked flag from artist data
+                  // Keep inquiry status as 'completed' always
+                  inquiry.isBlocked = artistData.isBlocked || false;
+                }
+              } catch (error) {
+                console.error('Error fetching artist status for UID:', inquiry.artistUid, error);
+              }
+            }
+
+            return inquiry;
+          })
+        );
+
+        setInquiries(inquiriesArray);
+      } else {
+        setInquiries([]);
+      }
+    });
 
     // Load songs in real-time from Firebase
     const songsRef = ref(database, 'songs');
-    const unsubscribe = onValue(songsRef, (snapshot) => {
+    const unsubscribeSongs = onValue(songsRef, (snapshot) => {
       if (snapshot.exists()) {
         const songsData = snapshot.val();
         const songsArray = Object.keys(songsData).map(key => ({
@@ -65,7 +104,10 @@ const AdminDashboard = () => {
       }
     });
 
-    return () => unsubscribe();
+    return () => {
+      unsubscribeInquiries();
+      unsubscribeSongs();
+    };
   }, []);
 
   // Show notification function

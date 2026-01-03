@@ -90,7 +90,7 @@ export const AuthProvider = ({ children }) => {
                 console.log('👑 [AuthContext] Static admin login detected');
 
                 const staticAdmin = {
-                    uid: 'static-admin-ram',
+                    uid: 'static-admin-vijay',
                     email: 'jadhavvijay9865@gmail.com',
                     name: 'Vijay Admin',
                     role: 'admin',

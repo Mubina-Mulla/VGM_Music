@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Music, TrendingUp, Users, Award, Shield, Globe, Video, DollarSign, Instagram, Facebook } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
+import { useAuth } from '../../../context/AuthContext';
 import Navbar from '../../components/Navbar';
 import ServicePage from './ServicePage';
 import AboutPage from './AboutPage';
@@ -14,9 +15,49 @@ import concertBg from '../../assets/concert-bg.jpg';
 
 
 const IndexPage = () => {
+  const { user, isAuthenticated } = useAuth();
   const [cursorPos, setCursorPos] = useState({ x: 50, y: 50 });
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
   const [activeTab, setActiveTab] = useState('music');
+
+  // Check authentication before allowing payment
+  const checkAuthAndProceed = (planName, amount, requiresPayment = true) => {
+    // Check if user is logged in
+    if (!isAuthenticated) {
+      const userConfirmed = confirm('Please login as an artist to subscribe to our plans.');
+      if (userConfirmed) {
+        window.location.href = '/login';
+      }
+      return;
+    }
+
+    // Check if user is an artist
+    if (user?.role !== 'artist') {
+      alert('Only artists can subscribe to these plans. Please contact support.');
+      return;
+    }
+
+    // Check if profile is complete
+    if (!user?.profileCompleted) {
+      const userConfirmed = confirm('Please complete your artist profile before subscribing to a plan.');
+      if (userConfirmed) {
+        window.location.href = '/profile';
+      }
+      return;
+    }
+
+    // If free plan, just redirect to dashboard
+    if (!requiresPayment) {
+      const userConfirmed = confirm('Your free plan is ready!');
+      if (userConfirmed) {
+        window.location.href = '/artist/dashboard';
+      }
+      return;
+    }
+
+    // If all checks pass, proceed with payment
+    handlePayment(planName, amount);
+  };
 
   const musicServices = [
     { icon: Music, title: 'Digital Music Distribution', description: 'Distribute your music to all major streaming platforms worldwide including Spotify, Apple Music, Amazon Music, and more' },
@@ -218,7 +259,7 @@ const IndexPage = () => {
               </div>
 
               <div className="pricing-card-footer">
-                <Link to="/login" className="btn-plan">Start Free</Link>
+                <button onClick={() => checkAuthAndProceed('FREE PLAN', 0, false)} className="btn-plan">Start Free</button>
               </div>
             </div>
 
@@ -280,7 +321,7 @@ const IndexPage = () => {
               </div>
 
               <div className="pricing-card-footer">
-                <button onClick={() => handlePayment('BASIC PLAN', 999)} className="btn-plan">Get Started</button>
+                <button onClick={() => checkAuthAndProceed('BASIC PLAN', 999)} className="btn-plan">Get Started</button>
               </div>
             </div>
 
@@ -351,7 +392,7 @@ const IndexPage = () => {
               </div>
 
               <div className="pricing-card-footer">
-                <button onClick={() => handlePayment('STANDARD PLAN', 4999)} className="btn-plan">Get Started</button>
+                <button onClick={() => checkAuthAndProceed('STANDARD PLAN', 4999)} className="btn-plan">Get Started</button>
               </div>
             </div>
 
@@ -417,7 +458,7 @@ const IndexPage = () => {
               </div>
 
               <div className="pricing-card-footer">
-                <button onClick={() => handlePayment('PREMIUM / WHITE LABEL', 9999)} className="btn-plan">Get Started</button>
+                <button onClick={() => checkAuthAndProceed('PREMIUM / WHITE LABEL', 9999)} className="btn-plan">Get Started</button>
               </div>
             </div>
           </div>
@@ -894,6 +935,101 @@ const IndexPage = () => {
           transform: translateY(-2px);
           box-shadow: 0 6px 25px rgba(124, 77, 255, 0.5);
         }
+
+        /* Pricing Locked Section */
+        .pricing-locked {
+          max-width: 700px;
+          margin: 0 auto;
+          padding: 4rem 2rem;
+          position: relative;
+          z-index: 1;
+        }
+
+        .locked-content {
+          background: rgba(255, 255, 255, 0.03);
+          border: 2px solid rgba(124, 77, 255, 0.3);
+          border-radius: 2rem;
+          padding: 4rem 3rem;
+          text-align: center;
+          backdrop-filter: blur(10px);
+          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+          transition: all 0.3s ease;
+        }
+
+        .locked-content:hover {
+          border-color: rgba(124, 77, 255, 0.6);
+          box-shadow: 0 25px 70px rgba(124, 77, 255, 0.2);
+        }
+
+        .lock-icon-wrapper {
+          margin-bottom: 2rem;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+        }
+
+        .lock-icon {
+          color: #7C4DFF;
+          filter: drop-shadow(0 0 20px rgba(124, 77, 255, 0.5));
+          animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+          0%, 100% {
+            opacity: 1;
+            transform: scale(1);
+          }
+          50% {
+            opacity: 0.8;
+            transform: scale(1.05);
+          }
+        }
+
+        .locked-title {
+          font-size: 2rem;
+          font-weight: 800;
+          background: linear-gradient(135deg, #7C4DFF 0%, #D44CBB 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+          margin-bottom: 1.5rem;
+          letter-spacing: -0.02em;
+        }
+
+        .locked-description {
+          font-size: 1.15rem;
+          color: #d1d5db;
+          line-height: 1.8;
+          margin-bottom: 2.5rem;
+          max-width: 500px;
+          margin-left: auto;
+          margin-right: auto;
+        }
+
+        .locked-actions {
+          display: flex;
+          justify-content: center;
+          gap: 1rem;
+        }
+
+        .btn-unlock {
+          display: inline-block;
+          padding: 1rem 2.5rem;
+          background: linear-gradient(135deg, #7C4DFF 0%, #D44CBB 100%);
+          color: white;
+          font-size: 1.125rem;
+          font-weight: 600;
+          text-decoration: none;
+          border-radius: 0.75rem;
+          transition: all 0.3s ease;
+          box-shadow: 0 4px 20px rgba(124, 77, 255, 0.4);
+        }
+
+        .btn-unlock:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 6px 30px rgba(124, 77, 255, 0.6);
+        }
+
 
         @media (max-width: 1024px) {
           .pricing-grid {
