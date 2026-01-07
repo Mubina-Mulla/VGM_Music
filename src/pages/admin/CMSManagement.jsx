@@ -24,7 +24,7 @@ const CMSManagement = () => {
   // Fetch all CMS requests from Firebase
   useEffect(() => {
     console.log('🔥 [Admin CMS] Setting up Firebase listener...');
-    
+
     const channelsRef = ref(database, 'cms_requests');
     const unsubscribe = onValue(channelsRef, (snapshot) => {
       if (snapshot.exists()) {
@@ -47,13 +47,13 @@ const CMSManagement = () => {
 
   // Filter channels
   const filteredChannels = channels.filter(channel => {
-    const matchesSearch = 
+    const matchesSearch =
       channel.channelName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       channel.channelId?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       channel.artistEmail?.toLowerCase().includes(searchTerm.toLowerCase());
-    
+
     const matchesStatus = activeStatus === 'all' || channel.status === activeStatus;
-    
+
     return matchesSearch && matchesStatus;
   });
 
@@ -154,8 +154,8 @@ const CMSManagement = () => {
             </div>
           </div>
 
-          {/* Table */}
-          <div className="table-wrapper">
+          {/* Desktop Table View */}
+          <div className="table-wrapper desktop-view">
             {loading ? (
               <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-secondary)' }}>
                 <Clock size={48} style={{ marginBottom: '1rem', opacity: 0.5 }} />
@@ -200,15 +200,15 @@ const CMSManagement = () => {
                           <td>{channel.createdAt ? new Date(channel.createdAt).toLocaleDateString() : 'N/A'}</td>
                           <td>
                             <div style={{ display: 'flex', gap: '0.5rem' }}>
-                              <button 
-                                className="action-btn" 
+                              <button
+                                className="action-btn"
                                 title="View Details"
                                 onClick={() => setSelectedChannel(channel)}
                               >
                                 <Eye size={18} />
                               </button>
-                              <button 
-                                className="action-btn" 
+                              <button
+                                className="action-btn"
                                 title="Delete Request"
                                 onClick={() => handleDeleteRequest(channel.id)}
                                 style={{ color: 'rgb(239, 68, 68)' }}
@@ -223,6 +223,68 @@ const CMSManagement = () => {
                   )}
                 </tbody>
               </table>
+            )}
+          </div>
+
+          {/* Mobile Card View */}
+          <div className="mobile-view">
+            {loading ? (
+              <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-secondary)' }}>
+                <Clock size={48} style={{ marginBottom: '1rem', opacity: 0.5 }} />
+                <p>Loading CMS requests...</p>
+              </div>
+            ) : filteredChannels.length === 0 ? (
+              <div className="no-records">No CMS requests found</div>
+            ) : (
+              filteredChannels.map(channel => {
+                const badge = getStatusBadge(channel.status);
+                return (
+                  <div key={channel.id} className="cms-card-mobile glass-card">
+                    <div className="cms-card-header">
+                      <div className="cms-channel-info">
+                        <div className="cms-channel-name">{channel.channelName || 'N/A'}</div>
+                        <span className={`status-badge ${badge.class}`} style={{ fontSize: '0.65rem', padding: '0.25rem 0.5rem' }}>
+                          {badge.label}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="cms-card-body">
+                      <div className="info-row">
+                        <span className="label">Channel ID:</span>
+                        <code className="value channel-id-mobile">{channel.channelId || 'N/A'}</code>
+                      </div>
+                      <div className="info-row">
+                        <span className="label">Subscribers:</span>
+                        <span className="value">{channel.subscribers?.toLocaleString() || '0'}</span>
+                      </div>
+                      <div className="info-row">
+                        <span className="label">Artist Email:</span>
+                        <span className="value email-value">{channel.artistEmail || 'N/A'}</span>
+                      </div>
+                      <div className="info-row">
+                        <span className="label">Created:</span>
+                        <span className="value">{channel.createdAt ? new Date(channel.createdAt).toLocaleDateString() : 'N/A'}</span>
+                      </div>
+                    </div>
+
+                    <div className="cms-card-actions">
+                      <button
+                        className="action-btn-mobile primary"
+                        onClick={() => setSelectedChannel(channel)}
+                      >
+                        <Eye size={16} /> View Details
+                      </button>
+                      <button
+                        className="action-btn-mobile danger"
+                        onClick={() => handleDeleteRequest(channel.id)}
+                      >
+                        <Trash2 size={16} /> Delete
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
             )}
           </div>
         </div>
@@ -287,14 +349,14 @@ const CMSManagement = () => {
                   </div>
 
                   <div className="modal-actions">
-                    <button 
-                      className="btn btn-ghost" 
+                    <button
+                      className="btn btn-ghost"
                       onClick={() => setSelectedChannel(null)}
                       disabled={submitting}
                     >
                       Cancel
                     </button>
-                    <button 
+                    <button
                       className="btn"
                       onClick={() => handleUpdateStatus(selectedChannel.id, 'rejected')}
                       disabled={submitting}
@@ -307,7 +369,7 @@ const CMSManagement = () => {
                       <XCircle size={18} />
                       Reject
                     </button>
-                    <button 
+                    <button
                       className="btn"
                       onClick={() => handleUpdateStatus(selectedChannel.id, 'approved')}
                       disabled={submitting}
@@ -326,7 +388,7 @@ const CMSManagement = () => {
 
               {selectedChannel.status !== 'in_review' && (
                 <div className="modal-actions">
-                  <button 
+                  <button
                     className="btn"
                     onClick={() => setSelectedChannel(null)}
                     style={{
@@ -604,6 +666,11 @@ const CMSManagement = () => {
           border-color: var(--color-primary);
         }
 
+        @media (min-width: 769px) {
+          .mobile-view { display: none; }
+          .desktop-view { display: block; }
+        }
+
         @media (max-width: 768px) {
           .filters-section {
             flex-direction: column;
@@ -611,10 +678,132 @@ const CMSManagement = () => {
 
           .status-filters {
             justify-content: center;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.5rem;
+          }
+          
+          .status-filters button:first-child {
+             grid-column: span 2;
           }
 
-          .table-wrapper {
-            overflow-x: scroll;
+          .mobile-view { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 1rem; 
+            width: 100%;
+          }
+          .desktop-view { display: none; }
+          
+          .cms-card-mobile {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 1.25rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            margin: 0 auto;
+          }
+          
+          .cms-card-header {
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+          }
+          
+          .cms-channel-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+          }
+          
+          .cms-channel-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 1rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+          }
+          
+          .cms-card-body {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+          }
+          
+          .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.875rem;
+          }
+          
+          .info-row .label {
+            color: rgba(255, 255, 255, 0.5);
+          }
+          
+          .info-row .value {
+            color: var(--text-primary);
+            font-weight: 500;
+            text-align: right;
+          }
+          
+          .channel-id-mobile {
+            font-family: 'Courier New', monospace;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.1rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+          }
+          
+          .email-value {
+            font-size: 0.75rem;
+            word-break: break-all;
+            max-width: 60%;
+          }
+          
+          .cms-card-actions {
+            display: flex;
+            gap: 0.75rem;
+          }
+          
+          .action-btn-mobile {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+          }
+          
+          .action-btn-mobile.primary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+          }
+          
+          .action-btn-mobile.danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+          }
+          
+          .no-records {
+            text-align: center;
+            padding: 2rem;
+            color: rgba(255, 255, 255, 0.5);
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
           }
         }
       `}</style>

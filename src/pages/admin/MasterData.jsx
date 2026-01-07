@@ -959,10 +959,22 @@ const MasterData = () => {
                             padding: var(--space-md) !important;
                             gap: var(--space-md) !important;
                             align-items: stretch !important;
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            box-sizing: border-box !important;
+                        }
+
+                        .assignment-form-horizontal > div {
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            box-sizing: border-box !important;
+                            flex-direction: column !important;
                         }
 
                         .form-group-horizontal {
                             width: 100% !important;
+                            max-width: 100% !important;
+                            box-sizing: border-box !important;
                         }
 
                         .form-label-horizontal {
@@ -971,17 +983,36 @@ const MasterData = () => {
 
                         .form-select-horizontal {
                             width: 100% !important;
+                            max-width: 100% !important;
                             font-size: 16px !important; /* Prevent iOS zoom */
                             padding: 0.875rem 1rem !important;
+                            box-sizing: border-box !important;
                         }
 
                         /* Buttons - full width on mobile */
                         .btn-assign-horizontal,
                         .btn-primary {
                             width: 100% !important;
+                            max-width: 100% !important;
                             justify-content: center !important;
                             padding: 0.875rem 1.5rem !important;
                             font-size: 0.9375rem !important;
+                            box-sizing: border-box !important;
+                        }
+
+                        /* Multi-select labels - responsive grid */
+                        .multi-select-labels {
+                            grid-template-columns: 1fr !important;
+                            gap: 0.5rem !important;
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            box-sizing: border-box !important;
+                        }
+
+                        .label-option {
+                            width: 100% !important;
+                            max-width: 100% !important;
+                            box-sizing: border-box !important;
                         }
 
                         /* Labels grid - single column on small screens */

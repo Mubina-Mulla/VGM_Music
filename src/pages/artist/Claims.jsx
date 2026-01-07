@@ -45,7 +45,7 @@ const Claims = () => {
 
   const handleSubmitClaim = async (e) => {
     e.preventDefault();
-    
+
     if (!claimForm.songTitle || !claimForm.infringementUrl || !claimForm.description) {
       alert('Please fill in all required fields');
       return;
@@ -54,7 +54,7 @@ const Claims = () => {
     setSubmitting(true);
     try {
       const result = await submitClaim(claimForm);
-      
+
       if (result.success) {
         alert('Claim submitted successfully!');
         setShowNewClaim(false);
@@ -93,10 +93,10 @@ const Claims = () => {
       (claim.songTitle && claim.songTitle.toLowerCase().includes(searchLower)) ||
       (claim.description && claim.description.toLowerCase().includes(searchLower));
 
-    const matchesStatus = statusFilter === 'all' || 
-                          (statusFilter === 'pending' && (claim.status === 'pending' || claim.status === 'under_review')) ||
-                          (statusFilter === 'approved' && claim.status === 'approved') ||
-                          (statusFilter === 'rejected' && claim.status === 'rejected');
+    const matchesStatus = statusFilter === 'all' ||
+      (statusFilter === 'pending' && (claim.status === 'pending' || claim.status === 'under_review')) ||
+      (statusFilter === 'approved' && claim.status === 'approved') ||
+      (statusFilter === 'rejected' && claim.status === 'rejected');
 
     return matchesSearch && matchesStatus;
   });
@@ -119,7 +119,7 @@ const Claims = () => {
             <h1>Copyright Claims</h1>
             <p className="text-secondary">Report and track copyright infringement claims</p>
           </div>
-          <button 
+          <button
             className="btn"
             onClick={() => setShowNewClaim(true)}
             style={{
@@ -134,8 +134,8 @@ const Claims = () => {
         </div>
 
         {/* Search and Filter Section */}
-        <div className="glass-card" style={{ padding: 'var(--space-lg)', marginBottom: 'var(--space-xl)', display: 'flex', gap: 'var(--space-lg)', flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={{ flex: 1, minWidth: '250px', position: 'relative' }}>
+        <div className="glass-card search-filter-container" style={{ padding: 'var(--space-lg)', marginBottom: 'var(--space-xl)', display: 'flex', gap: 'var(--space-lg)', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div className="search-wrapper-claims" style={{ flex: 1, minWidth: '250px', position: 'relative' }}>
             <input
               type="text"
               placeholder="Search claims..."
@@ -148,10 +148,10 @@ const Claims = () => {
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             </div>
           </div>
-          
-          <div style={{ display: 'flex', gap: 'var(--space-sm)' }}>
-            <button 
-              className="btn"
+
+          <div className="filter-buttons-container" style={{ display: 'flex', gap: 'var(--space-sm)' }}>
+            <button
+              className="btn filter-btn"
               onClick={() => setStatusFilter('all')}
               style={{
                 background: statusFilter === 'all' ? 'rgb(182,66,239)' : 'transparent',
@@ -161,8 +161,8 @@ const Claims = () => {
             >
               All
             </button>
-            <button 
-              className="btn"
+            <button
+              className="btn filter-btn"
               onClick={() => setStatusFilter('pending')}
               style={{
                 background: statusFilter === 'pending' ? 'rgb(182,66,239)' : 'transparent',
@@ -172,8 +172,8 @@ const Claims = () => {
             >
               Pending
             </button>
-            <button 
-              className="btn"
+            <button
+              className="btn filter-btn"
               onClick={() => setStatusFilter('approved')}
               style={{
                 background: statusFilter === 'approved' ? 'rgb(182,66,239)' : 'transparent',
@@ -183,8 +183,8 @@ const Claims = () => {
             >
               Approved
             </button>
-            <button 
-              className="btn"
+            <button
+              className="btn filter-btn"
               onClick={() => setStatusFilter('rejected')}
               style={{
                 background: statusFilter === 'rejected' ? 'rgb(182,66,239)' : 'transparent',
@@ -428,14 +428,68 @@ const Claims = () => {
         }
 
         @media (max-width: 768px) {
+          .dashboard-main {
+            width: 100%;
+            max-width: 100vw;
+            overflow-x: hidden;
+            box-sizing: border-box;
+            padding: 1rem;
+          }
+
           .dashboard-header {
             flex-direction: column;
             gap: var(--space-md);
           }
 
+          .search-filter-container {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 1rem !important;
+            padding: 1rem !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+          }
+
+          .search-wrapper-claims {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: auto !important;
+            flex: none !important;
+          }
+
+          .filter-buttons-container {
+            width: 100% !important;
+            max-width: 100% !important;
+            display: grid !important;
+            grid-template-columns: repeat(2, 1fr) !important;
+            gap: 0.5rem !important;
+          }
+
+          .filter-btn {
+            width: 100% !important;
+            max-width: 100% !important;
+            padding: 0.75rem 1rem !important;
+            font-size: 0.875rem !important;
+            box-sizing: border-box !important;
+            justify-content: center !important;
+          }
+
           .claim-header {
             flex-direction: column;
             gap: var(--space-sm);
+          }
+
+          .content-section {
+            padding: 1rem;
+          }
+
+          .section-title {
+            font-size: 1.25rem;
+          }
+
+          .claim-card {
+            padding: 1rem;
           }
         }
       `}</style>

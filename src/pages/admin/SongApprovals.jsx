@@ -478,7 +478,9 @@ const SongApprovals = () => {
                 {/* Pending Songs Section */}
                 <div style={{ marginBottom: 'var(--space-3xl)' }}>
                     <h2 style={{ marginBottom: 'var(--space-lg)' }}>Pending Songs ({pendingSongs.length})</h2>
-                    <div className="table-container">
+
+                    {/* Desktop Table View */}
+                    <div className="table-container desktop-view">
                         <table className="table">
                             <thead>
                                 <tr>
@@ -546,12 +548,70 @@ const SongApprovals = () => {
                             </tbody>
                         </table>
                     </div>
+
+                    {/* Mobile Card View */}
+                    <div className="mobile-view">
+                        {pendingSongs.length > 0 ? (
+                            pendingSongs.map(song => (
+                                <div key={song.id} className="song-card-mobile glass-card">
+                                    <div className="song-card-header">
+                                        <div className="song-details">
+                                            <div className="song-icon">
+                                                <Music size={20} />
+                                            </div>
+                                            <div style={{ minWidth: 0, flex: 1 }}>
+                                                <div className="song-title" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{song.title}</div>
+                                                <div className="song-album">{song.label || 'Independent'}</div>
+                                            </div>
+                                        </div>
+                                        <span className="upload-date">{song.uploadDate ? new Date(song.uploadDate).toLocaleDateString() : 'N/A'}</span>
+                                    </div>
+
+                                    <div className="song-card-body">
+                                        <div className="info-row">
+                                            <span className="label">Artist:</span>
+                                            <span className="value">{song.primaryArtist || song.artistName}</span>
+                                        </div>
+                                        <div className="info-row">
+                                            <span className="label">Genre:</span>
+                                            <span className="value">{song.genre}</span>
+                                        </div>
+                                        <div className="info-row">
+                                            <span className="label">Language:</span>
+                                            <span className="value">{song.trackLanguage}</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="song-card-actions">
+                                        <button
+                                            className="btn btn-sm btn-success"
+                                            onClick={() => handleApprove(song)}
+                                            style={{ flex: 1 }}
+                                        >
+                                            <CheckCircle size={16} /> Approve
+                                        </button>
+                                        <button
+                                            className="btn btn-sm btn-danger"
+                                            onClick={() => setSelectedSong(song)}
+                                            style={{ flex: 1 }}
+                                        >
+                                            <XCircle size={16} /> Reject
+                                        </button>
+                                    </div>
+                                </div>
+                            ))
+                        ) : (
+                            <div className="no-records">No pending songs to review</div>
+                        )}
+                    </div>
                 </div>
 
                 {/* Approved Songs Section */}
                 <div>
                     <h2 style={{ marginBottom: 'var(--space-lg)' }}>Approved Songs ({approvedSongs.length})</h2>
-                    <div className="table-container">
+
+                    {/* Desktop Table View */}
+                    <div className="table-container desktop-view">
                         <table className="table">
                             <thead>
                                 <tr>
@@ -637,6 +697,55 @@ const SongApprovals = () => {
                                 )}
                             </tbody>
                         </table>
+                    </div>
+
+                    {/* Mobile Card View */}
+                    <div className="mobile-view">
+                        {approvedSongs.length > 0 ? (
+                            approvedSongs.map(song => (
+                                <div key={song.id} className="song-card-mobile glass-card">
+                                    <div className="song-card-header">
+                                        <div className="song-details">
+                                            <div className="song-icon approved-icon">
+                                                <Music size={20} />
+                                            </div>
+                                            <div style={{ minWidth: 0, flex: 1 }}>
+                                                <div className="song-title" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{song.title}</div>
+                                                <div className="song-album">{song.label || 'Independent'}</div>
+                                            </div>
+                                        </div>
+                                        <span className="upload-date">{song.approvedDate ? new Date(song.approvedDate).toLocaleDateString() : 'N/A'}</span>
+                                    </div>
+
+                                    <div className="song-card-body">
+                                        <div className="info-row">
+                                            <span className="label">Artist:</span>
+                                            <span className="value">{song.primaryArtist || song.artistName}</span>
+                                        </div>
+                                        <div className="info-row">
+                                            <span className="label">Genre:</span>
+                                            <span className="value">{song.genre}</span>
+                                        </div>
+                                        <div className="info-row">
+                                            <span className="label">Language:</span>
+                                            <span className="value">{song.trackLanguage}</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="song-card-actions">
+                                        <button
+                                            className="btn btn-sm btn-primary"
+                                            onClick={() => handleDownloadSong(song)}
+                                            style={{ flex: 1 }}
+                                        >
+                                            <Download size={16} /> Download
+                                        </button>
+                                    </div>
+                                </div>
+                            ))
+                        ) : (
+                            <div className="no-records">No approved songs yet</div>
+                        )}
                     </div>
                 </div>
 
@@ -811,9 +920,85 @@ const SongApprovals = () => {
           border: 1px solid rgba(16, 185, 129, 0.3);
         }
 
+        @media (min-width: 769px) {
+            .mobile-view { display: none; }
+            .desktop-view { display: block; }
+        }
+
         @media (max-width: 768px) {
           .stats-grid {
             grid-template-columns: 1fr;
+          }
+          
+          .mobile-view { 
+              display: flex; 
+              flex-direction: column; 
+              gap: 1rem; 
+              width: 100%;
+          }
+          .desktop-view { display: none; }
+          
+          .song-card-mobile {
+              width: 100%;
+              box-sizing: border-box;
+              padding: 1.25rem;
+              background: rgba(255, 255, 255, 0.03);
+              border: 1px solid rgba(255, 255, 255, 0.1);
+              border-radius: 16px;
+              margin: 0 auto;
+          }
+          
+          .song-card-header {
+              display: flex;
+              justify-content: space-between;
+              align-items: flex-start;
+              margin-bottom: 1rem;
+              padding-bottom: 0.75rem;
+              border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+              gap: 0.5rem;
+          }
+          
+          .upload-date {
+              font-size: 0.75rem;
+              color: rgba(255, 255, 255, 0.5);
+              white-space: nowrap;
+          }
+          
+          .song-card-body {
+              display: flex;
+              flex-direction: column;
+              gap: 0.75rem;
+              margin-bottom: 1.25rem;
+          }
+          
+          .info-row {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              font-size: 0.875rem;
+          }
+          
+          .info-row .label {
+              color: rgba(255, 255, 255, 0.5);
+          }
+          
+          .info-row .value {
+              color: var(--color-text-primary);
+              font-weight: 500;
+              text-align: right;
+          }
+          
+          .song-card-actions {
+              display: flex;
+              gap: 0.75rem;
+          }
+          
+          .no-records {
+              text-align: center;
+              padding: 2rem;
+              color: rgba(255, 255, 255, 0.5);
+              background: rgba(255, 255, 255, 0.03);
+              border-radius: 12px;
           }
         }
       `}</style>

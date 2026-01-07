@@ -142,8 +142,8 @@ const ContentManagement = () => {
         </div>
 
         {/* Search and Action Bar */}
-        <div className="glass-card" style={{ padding: '1rem', marginBottom: '2rem', display: 'flex', gap: '2rem', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ position: 'relative', flex: 1, maxWidth: '500px' }}>
+        <div className="glass-card search-action-bar" style={{ padding: '1rem', marginBottom: '2rem', display: 'flex', gap: '2rem', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="search-wrapper" style={{ position: 'relative', flex: 1, maxWidth: '500px' }}>
             <Search size={20} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'rgba(255,255,255,0.4)' }} />
             <input
               type="text"
@@ -154,7 +154,7 @@ const ContentManagement = () => {
               style={{ paddingLeft: '3rem', width: '100%' }}
             />
           </div>
-          <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+          <div className="action-controls" style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
@@ -165,9 +165,9 @@ const ContentManagement = () => {
               <option value="songs" style={{ color: 'black' }}>Flagged Songs</option>
               <option value="artists" style={{ color: 'black' }}>Violating Artists</option>
             </select>
-            <button className="btn-primary" onClick={() => setIsModalOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 28px', fontSize: '1.1rem', fontWeight: 'bold' }}>
-              <Plus size={24} />
-              Add Content
+            <button className="btn-primary add-content-btn" onClick={() => setIsModalOpen(true)}>
+              <Plus size={20} />
+              <span>Add Content</span>
             </button>
           </div>
         </div>
@@ -180,7 +180,8 @@ const ContentManagement = () => {
               Flagged Songs
             </h2>
 
-            <div className="table-container">
+            {/* Desktop Table View */}
+            <div className="table-container desktop-view">
               <table className="table">
                 <thead>
                   <tr>
@@ -194,25 +195,14 @@ const ContentManagement = () => {
                 <tbody>
                   {filteredSongs.map(song => (
                     <tr key={song.id}>
+                      <td>{song.title}</td>
+                      <td>{song.artist}</td>
+                      <td>{song.reason}</td>
                       <td>
-                        <span className="mobile-label">🎵 SONG TITLE</span>
-                        <span className="mobile-content">{song.title}</span>
-                      </td>
-                      <td>
-                        <span className="mobile-label">👤 ARTIST</span>
-                        <span className="mobile-content">{song.artist}</span>
-                      </td>
-                      <td>
-                        <span className="mobile-label">📋 REASON</span>
-                        <span className="mobile-content">{song.reason}</span>
-                      </td>
-                      <td>
-                        <span className="mobile-label">⚡ STATUS</span>
                         <span className="badge badge-warning">{song.status}</span>
                       </td>
                       <td>
-                        <span className="mobile-label">🎯 ACTIONS</span>
-                        <div className="mobile-actions">
+                        <div style={{ display: 'flex', gap: '0.5rem' }}>
                           <button
                             className="btn btn-sm btn-danger"
                             onClick={() => handleRemoveSong(song.id)}
@@ -224,7 +214,6 @@ const ContentManagement = () => {
                           <button
                             className="btn btn-sm btn-danger"
                             onClick={() => handleBanArtist(song.artistId)}
-                            style={{ marginLeft: '0.5rem' }}
                             title="Ban Artist"
                           >
                             <Ban size={16} />
@@ -235,6 +224,50 @@ const ContentManagement = () => {
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            {/* Mobile Card View */}
+            <div className="mobile-view">
+              {filteredSongs.length > 0 ? (
+                filteredSongs.map(song => (
+                  <div key={song.id} className="content-card-mobile glass-card">
+                    <div className="content-card-header">
+                      <div className="content-info">
+                        <div className="content-title">{song.title}</div>
+                        <span className="badge badge-warning">{song.status}</span>
+                      </div>
+                    </div>
+
+                    <div className="content-card-body">
+                      <div className="info-row">
+                        <span className="label">Artist:</span>
+                        <span className="value">{song.artist}</span>
+                      </div>
+                      <div className="info-row">
+                        <span className="label">Reason:</span>
+                        <span className="value">{song.reason}</span>
+                      </div>
+                    </div>
+
+                    <div className="content-card-actions">
+                      <button
+                        className="action-btn-mobile danger"
+                        onClick={() => handleRemoveSong(song.id)}
+                      >
+                        <Trash2 size={16} /> Remove
+                      </button>
+                      <button
+                        className="action-btn-mobile danger-outline"
+                        onClick={() => handleBanArtist(song.artistId)}
+                      >
+                        <Ban size={16} /> Ban Artist
+                      </button>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="no-records">No flagged songs found</div>
+              )}
             </div>
           </div>
         )}
@@ -247,7 +280,8 @@ const ContentManagement = () => {
               Artists with Violations
             </h2>
 
-            <div className="table-container">
+            {/* Desktop Table View */}
+            <div className="table-container desktop-view">
               <table className="table">
                 <thead>
                   <tr>
@@ -261,50 +295,88 @@ const ContentManagement = () => {
                 <tbody>
                   {filteredArtists.map(artist => (
                     <tr key={artist.id}>
+                      <td>{artist.name}</td>
+                      <td>{artist.email}</td>
                       <td>
-                        <span className="mobile-label">👤 ARTIST NAME</span>
-                        <span className="mobile-content">{artist.name}</span>
-                      </td>
-                      <td>
-                        <span className="mobile-label">📧 EMAIL</span>
-                        <span className="mobile-content">{artist.email}</span>
-                      </td>
-                      <td>
-                        <span className="mobile-label">⚠️ VIOLATIONS</span>
                         <span className="badge badge-danger">{artist.violations}</span>
                       </td>
                       <td>
-                        <span className="mobile-label">⚡ STATUS</span>
                         <span className={`badge ${artist.status === 'banned' ? 'badge-danger' : 'badge-success'}`}>
                           {artist.status}
                         </span>
                       </td>
                       <td>
-                        <span className="mobile-label">🎯 ACTIONS</span>
-                        <div className="mobile-actions">
-                          {artist.status === 'active' ? (
-                            <button
-                              className="btn btn-sm btn-danger"
-                              onClick={() => handleBanArtist(artist.id)}
-                              title="Ban Artist"
-                            >
-                              <Ban size={16} />
-                            </button>
-                          ) : (
-                            <button
-                              className="btn btn-sm btn-success"
-                              onClick={() => handleBanArtist(artist.id)}
-                              title="Unban Artist"
-                            >
-                              <CheckCircle size={16} />
-                            </button>
-                          )}
-                        </div>
+                        {artist.status === 'active' ? (
+                          <button
+                            className="btn btn-sm btn-danger"
+                            onClick={() => handleBanArtist(artist.id)}
+                            title="Ban Artist"
+                          >
+                            <Ban size={16} />
+                          </button>
+                        ) : (
+                          <button
+                            className="btn btn-sm btn-success"
+                            onClick={() => handleBanArtist(artist.id)}
+                            title="Unban Artist"
+                          >
+                            <CheckCircle size={16} />
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            {/* Mobile Card View */}
+            <div className="mobile-view">
+              {filteredArtists.length > 0 ? (
+                filteredArtists.map(artist => (
+                  <div key={artist.id} className="content-card-mobile glass-card">
+                    <div className="content-card-header">
+                      <div className="content-info">
+                        <div className="content-title">{artist.name}</div>
+                        <span className={`badge ${artist.status === 'banned' ? 'badge-danger' : 'badge-success'}`}>
+                          {artist.status}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="content-card-body">
+                      <div className="info-row">
+                        <span className="label">Email:</span>
+                        <span className="value email-value">{artist.email}</span>
+                      </div>
+                      <div className="info-row">
+                        <span className="label">Violations:</span>
+                        <span className="badge badge-danger" style={{ padding: '0.25rem 0.5rem' }}>{artist.violations}</span>
+                      </div>
+                    </div>
+
+                    <div className="content-card-actions">
+                      {artist.status === 'active' ? (
+                        <button
+                          className="action-btn-mobile danger"
+                          onClick={() => handleBanArtist(artist.id)}
+                        >
+                          <Ban size={16} /> Ban Artist
+                        </button>
+                      ) : (
+                        <button
+                          className="action-btn-mobile success"
+                          onClick={() => handleBanArtist(artist.id)}
+                        >
+                          <CheckCircle size={16} /> Unban Artist
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="no-records">No artists with violations found</div>
+              )}
             </div>
           </div>
         )}
@@ -478,6 +550,15 @@ const ContentManagement = () => {
       )}
 
       <style jsx>{`
+        .add-content-btn {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 14px 28px;
+          font-size: 1.1rem;
+          font-weight: bold;
+        }
+
         .content-section {
           padding: var(--space-xl);
           margin-bottom: var(--space-xl);
@@ -510,296 +591,136 @@ const ContentManagement = () => {
           text-align: left;
         }
 
-        /* ===== SUPERIOR MOBILE CARD LAYOUT ===== */
+        @media (min-width: 769px) {
+          .mobile-view { display: none; }
+          .desktop-view { display: block; }
+        }
+
         @media (max-width: 768px) {
-          /* Mobile labels - visible on mobile */
-          .mobile-label {
-            display: block !important;
-            font-weight: 700 !important;
-            color: rgba(168, 85, 247, 0.9) !important;
-            font-size: 0.6875rem !important;
-            text-transform: uppercase !important;
-            letter-spacing: 0.1em !important;
-            margin-bottom: 0.5rem !important;
-            padding-bottom: 0.25rem !important;
-            border-bottom: 1px solid rgba(168, 85, 247, 0.2) !important;
-            width: 100% !important;
-            text-align: left !important;
-          }
-
-          .mobile-content {
-            display: block !important;
-            font-size: 0.9375rem !important;
-            color: rgba(255, 255, 255, 0.9) !important;
-            line-height: 1.5 !important;
-            width: 100% !important;
-            text-align: left !important;
-            align-self: flex-start !important;
-          }
-
-          .mobile-actions {
-            display: flex !important;
-            gap: 0.5rem !important;
-            flex-wrap: wrap !important;
-            width: 100% !important;
-            justify-content: flex-start !important;
-          }
-
-          /* Force proper width containment */
+          /* Ensure the main container doesn't overflow */
           :global(.dashboard-main) {
-            margin-left: 0 !important;
-            padding: var(--space-md) !important;
-            padding-top: 5rem !important;
-            width: 100% !important;
-            max-width: 100vw !important;
-            overflow-x: hidden !important;
-            box-sizing: border-box !important;
+            width: 100%;
+            max-width: 100vw;
+            overflow-x: hidden;
+            box-sizing: border-box;
+            padding: 1rem;
           }
 
-          /* Content sections - enhanced mobile card style */
-          .content-section {
-            padding: 0 !important;
-            margin-bottom: var(--space-lg) !important;
-            width: 100% !important;
-            box-sizing: border-box !important;
-            overflow: hidden !important;
+          .mobile-view { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 1rem; 
+            width: 100%;
           }
-
-          .section-title {
-            font-size: 1.125rem !important;
-            margin: 0 !important;
-            padding: var(--space-md) !important;
-            flex-wrap: wrap !important;
-            background: rgba(255, 255, 255, 0.03) !important;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+          .desktop-view { display: none; }
+          
+          .content-card-mobile {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 1.25rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            margin: 0 auto;
           }
-
-          /* === TABLE TO CARD CONVERSION === */
-          :global(.table-container) {
-            width: 100% !important;
-            max-width: 100% !important;
-            overflow: visible !important;
-            padding: var(--space-md) !important;
-            box-sizing: border-box !important;
+          
+          .content-card-header {
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
           }
-
-          /* Hide table headers */
-          :global(.table) thead {
-            display: none !important;
+          
+          .content-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
           }
-
-          :global(.table),
-          :global(.table) tbody {
-            display: block !important;
-            width: 100% !important;
+          
+          .content-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 1rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
           }
-
-          /* === PREMIUM CARD DESIGN === */
-          :global(.table) tbody tr {
-            display: block !important;
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.04) 100%) !important;
-            border: 1px solid rgba(168, 85, 247, 0.2) !important;
-            border-radius: 16px !important;
-            padding: var(--space-lg) !important;
-            margin-bottom: var(--space-lg) !important;
-            box-sizing: border-box !important;
-            width: 100% !important;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3) !important;
-            transition: all 0.3s ease !important;
+          
+          .content-card-body {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
           }
-
-          :global(.table) tbody tr:hover {
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.06) 100%) !important;
-            border-color: rgba(168, 85, 247, 0.4) !important;
-            transform: translateY(-2px) !important;
-            box-shadow: 0 8px 24px rgba(168, 85, 247, 0.2) !important;
+          
+          .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.875rem;
           }
-
-          /* Cell styling with better hierarchy */
-          :global(.table) tbody td {
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: flex-start !important;
-            text-align: left !important;
-            padding: 0.75rem 0 !important;
-            border: none !important;
-            word-wrap: break-word !important;
-            overflow-wrap: break-word !important;
-            white-space: normal !important;
-            max-width: 100% !important;
-            width: 100% !important;
-            box-sizing: border-box !important;
+          
+          .info-row .label {
+            color: rgba(255, 255, 255, 0.5);
           }
-
-          /* === DATA LABELS === */
-          :global(.table) tbody td::before {
-            font-weight: 700 !important;
-            color: rgba(168, 85, 247, 0.9) !important;
-            font-size: 0.6875rem !important;
-            text-transform: uppercase !important;
-            letter-spacing: 0.1em !important;
-            display: block !important;
-            margin-bottom: 0.5rem !important;
-            padding-bottom: 0.25rem !important;
-            border-bottom: 1px solid rgba(168, 85, 247, 0.2) !important;
+          
+          .info-row .value {
+            color: var(--text-primary);
+            font-weight: 500;
+            text-align: right;
           }
-
-          /* Flagged Songs labels */
-          :global(.table) tbody td:nth-child(1)::before {
-            content: '🎵 Song Title';
+          
+          .email-value {
+            font-size: 0.75rem;
+            word-break: break-all;
+            max-width: 60%;
           }
-
-          :global(.table) tbody td:nth-child(2)::before {
-            content: '👤 Artist';
+          
+          .content-card-actions {
+            display: flex;
+            gap: 0.75rem;
           }
-
-          :global(.table) tbody td:nth-child(3)::before {
-            content: '📋 Reason';
+          
+          .action-btn-mobile {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
           }
-
-          :global(.table) tbody td:nth-child(4)::before {
-            content: '⚡ Status';
+          
+          .action-btn-mobile.danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.2);
           }
-
-          :global(.table) tbody td:nth-child(5)::before {
-            content: '🎯 Actions';
+          
+          .action-btn-mobile.danger-outline {
+            background: transparent;
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.2);
           }
-
-          /* === TITLE CELL - PROMINENT === */
-          :global(.table) tbody td:first-child {
-            font-weight: 700 !important;
-            font-size: 1.125rem !important;
-            color: #FFFFFF !important;
-            padding-top: 0 !important;
-            margin-bottom: 0.5rem !important;
-            line-height: 1.4 !important;
+          
+          .action-btn-mobile.success {
+            background: rgba(34, 197, 94, 0.1);
+            color: #22c55e;
+            border: 1px solid rgba(34, 197, 94, 0.2);
           }
-
-          :global(.table) tbody td:first-child::before {
-            color: rgba(168, 85, 247, 1) !important;
-            font-size: 0.75rem !important;
-          }
-
-          /* === OTHER DATA CELLS === */
-          :global(.table) tbody td:nth-child(2),
-          :global(.table) tbody td:nth-child(3) {
-            font-size: 0.9375rem !important;
-            color: rgba(255, 255, 255, 0.9) !important;
-            line-height: 1.5 !important;
-          }
-
-          /* === STATUS CELL - BADGE DISPLAY === */
-          :global(.table) tbody td:nth-child(4) {
-            padding-bottom: 0 !important;
-          }
-
-          :global(.table) tbody td:nth-child(4)::before {
-            margin-bottom: 0.625rem !important;
-          }
-
-          /* === ACTIONS CELL - SEPARATED === */
-          :global(.table) tbody td:last-child {
-            padding-bottom: 0 !important;
-            padding-top: var(--space-md) !important;
-            margin-top: var(--space-md) !important;
-            border-top: 2px solid rgba(168, 85, 247, 0.2) !important;
-          }
-
-          :global(.table) tbody td:last-child::before {
-            padding-top: 0.5rem !important;
-          }
-
-          /* === BADGES - ENHANCED === */
-          :global(.badge) {
-            font-size: 0.75rem !important;
-            padding: 0.5rem 1rem !important;
-            display: inline-flex !important;
-            align-items: center !important;
-            gap: 0.375rem !important;
-            border-radius: 8px !important;
-            font-weight: 600 !important;
-            letter-spacing: 0.025em !important;
-            min-width: 80px !important;
-            justify-content: flex-start !important;
-            align-self: flex-start !important;
-          }
-
-          :global(.badge-warning) {
-            background: linear-gradient(135deg, rgba(251, 146, 60, 0.2) 0%, rgba(249, 115, 22, 0.2) 100%) !important;
-            border: 1px solid rgba(251, 146, 60, 0.5) !important;
-            color: #FFA500 !important;
-          }
-
-          :global(.badge-danger) {
-            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.2) 100%) !important;
-            border: 1px solid rgba(239, 68, 68, 0.5) !important;
-            color: #FF5252 !important;
-          }
-
-          :global(.badge-success) {
-            background: linear-gradient(135deg, rgba(34, 197, 94, 0.2) 0%, rgba(22, 163, 74, 0.2) 100%) !important;
-            border: 1px solid rgba(34, 197, 94, 0.5) !important;
-            color: #4ADE80 !important;
-          }
-
-          /* === BUTTONS - TOUCH OPTIMIZED === */
-          :global(.btn),
-          :global(.btn-sm) {
-            padding: 0.875rem 1.25rem !important;
-            font-size: 0.875rem !important;
-            min-height: 44px !important;
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            gap: 0.5rem !important;
-            border-radius: 10px !important;
-            font-weight: 600 !important;
-            margin-right: 0.5rem !important;
-            margin-bottom: 0.5rem !important;
-            transition: all 0.3s ease !important;
-          }
-
-          :global(.btn-danger) {
-            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.2) 100%) !important;
-            border: 1px solid rgba(239, 68, 68, 0.5) !important;
-            color: #FF5252 !important;
-          }
-
-          :global(.btn-danger):hover {
-            background: linear-gradient(135deg, rgba(239, 68, 68, 0.3) 0%, rgba(220, 38, 38, 0.3) 100%) !important;
-            transform: translateY(-2px) !important;
-            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3) !important;
-          }
-
-          :global(.btn-success) {
-            background: linear-gradient(135deg, rgba(34, 197, 94, 0.2) 0%, rgba(22, 163, 74, 0.2) 100%) !important;
-            border: 1px solid rgba(34, 197, 94, 0.5) !important;
-            color: #4ADE80 !important;
-          }
-
-          :global(.btn-success):hover {
-            background: linear-gradient(135deg, rgba(34, 197, 94, 0.3) 0%, rgba(22, 163, 74, 0.3) 100%) !important;
-            transform: translateY(-2px) !important;
-            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3) !important;
-          }
-
-          /* Remove last button margin */
-          :global(.btn):last-child {
-            margin-right: 0 !important;
-          }
-
-          /* === UNIVERSAL FIXES === */
-          * {
-            max-width: 100% !important;
-          }
-
-          /* === GLASS CARDS === */
-          :global(.glass-card),
-          :global(.glass-card-elevated) {
-            padding: 0 !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            box-sizing: border-box !important;
+          
+          .no-records {
+            text-align: center;
+            padding: 2rem;
+            color: rgba(255, 255, 255, 0.5);
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
           }
 
           /* === SEARCH & FILTERS === */
@@ -819,46 +740,81 @@ const ContentManagement = () => {
           :global(.dashboard-header) p {
             font-size: 0.875rem !important;
           }
-        }
 
-        /* === EXTRA SMALL DEVICES === */
-        @media (max-width: 480px) {
+          :global(.search-action-bar) {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 1rem !important;
+            padding: 1rem !important;
+            height: auto !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+          }
+          
+          :global(.search-wrapper) {
+            max-width: 100% !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+          }
+          
+          :global(.action-controls) {
+            display: flex !important;
+            flex-direction: column !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            gap: 0.75rem !important;
+            box-sizing: border-box !important;
+          }
+          
+          :global(.action-controls) select {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0.75rem !important;
+            box-sizing: border-box !important;
+          }
+
+          :global(.action-controls) button {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            justify-content: center !important;
+            box-sizing: border-box !important;
+          }
+
+          .add-content-btn {
+            padding: 12px 20px !important;
+            font-size: 1rem !important;
+            gap: 8px !important;
+            white-space: nowrap;
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+          }
+
+          :global(.glass-card) {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 1rem !important;
+            max-width: 100% !important;
+            width: 100% !important;
+            overflow-x: hidden !important;
+            box-sizing: border-box !important;
+          }
+
+          /* Ensure content sections don't overflow */
           .content-section {
-            margin-bottom: var(--space-md) !important;
-          }
-
-          .section-title {
-            font-size: 1rem !important;
-            padding: var(--space-sm) var(--space-md) !important;
-          }
-
-          :global(.table-container) {
-            padding: var(--space-sm) !important;
-          }
-
-          :global(.table) tbody tr {
-            padding: var(--space-md) !important;
-            margin-bottom: var(--space-md) !important;
-            border-radius: 12px !important;
-          }
-
-          :global(.table) tbody td::before {
-            font-size: 0.625rem !important;
-          }
-
-          :global(.table) tbody td:first-child {
-            font-size: 1rem !important;
-          }
-
-          :global(.btn),
-          :global(.btn-sm) {
-            padding: 0.75rem 1rem !important;
-            font-size: 0.8125rem !important;
-            min-height: 40px !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+            overflow-x: hidden !important;
           }
         }
       `}</style>
-    </div>
+    </div >
   );
 };
 

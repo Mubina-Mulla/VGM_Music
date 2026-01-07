@@ -1267,7 +1267,9 @@ const PaymentRequests = () => {
                 {activeCard === 'paid' && (
                     <div className="card-details glass-card-elevated">
                         <h3>Completed Payments</h3>
-                        <div className="table-container">
+
+                        {/* Desktop Table View */}
+                        <div className="table-container desktop-view">
                             <table className="table">
                                 <thead>
                                     <tr>
@@ -1309,6 +1311,45 @@ const PaymentRequests = () => {
                                     ))}
                                 </tbody>
                             </table>
+                        </div>
+
+                        {/* Mobile Card View */}
+                        <div className="mobile-view">
+                            {paidRequests.length === 0 ? (
+                                <div className="no-records">No paid requests</div>
+                            ) : paidRequests.map(request => (
+                                <div key={request.id} className="payment-card-mobile glass-card">
+                                    <div className="payment-card-header">
+                                        <span className="payment-date">{new Date(request.requestedAt).toLocaleDateString()}</span>
+                                    </div>
+
+                                    <div className="payment-card-body">
+                                        <div className="info-row">
+                                            <User size={16} className="icon" />
+                                            <div className="info-content">
+                                                <div className="main-text">{request.artistName}</div>
+                                                <div className="sub-text">{request.artistEmail}</div>
+                                            </div>
+                                        </div>
+
+                                        <div className="info-row">
+                                            <Music size={16} className="icon" />
+                                            <div className="info-content">
+                                                <div className="main-text">{request.songTitle}</div>
+                                            </div>
+                                        </div>
+
+                                        <div className="amount-row">
+                                            <div className="amount">₹{request.amount.toLocaleString()}</div>
+                                            <span className="badge badge-success">PAID</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="payment-card-footer">
+                                        <span>Paid on: {new Date(request.paidAt).toLocaleDateString()}</span>
+                                    </div>
+                                </div>
+                            ))}
                         </div>
                     </div>
                 )}
@@ -3397,7 +3438,117 @@ const PaymentRequests = () => {
                     }
                 }
             `}</style>
-        </div >
+            <style>{`
+                @media (min-width: 769px) {
+                    .mobile-view { display: none; }
+                    .desktop-view { display: block; }
+                }
+                @media (max-width: 768px) {
+                    .mobile-view { 
+                        display: flex; 
+                        flex-direction: column; 
+                        gap: 1rem; 
+                        width: 100%;
+                    }
+                    .desktop-view { display: none; }
+                    
+                    .payment-card-mobile {
+                        width: 100%;
+                        box-sizing: border-box;
+                        padding: 1.25rem;
+                        background: rgba(255, 255, 255, 0.03);
+                        border: 1px solid rgba(255, 255, 255, 0.1);
+                        border-radius: 16px;
+                        margin: 0 auto;
+                    }
+                    
+                    .payment-card-header {
+                        display: flex;
+                        justify-content: space-between; /* Changed to space-between to fill width */
+                        align-items: center;
+                        margin-bottom: 1rem;
+                        font-size: 0.875rem;
+                        color: rgba(255, 255, 255, 0.6);
+                        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+                        padding-bottom: 0.5rem;
+                    }
+                    
+                    .payment-date {
+                        font-weight: 500;
+                        color: var(--color-text-secondary);
+                    }
+                    
+                    .payment-card-body {
+                        display: flex;
+                        flex-direction: column;
+                        gap: 1rem;
+                    }
+                    
+                    .info-row {
+                        display: flex;
+                        align-items: flex-start;
+                        gap: 0.75rem;
+                    }
+                    
+                    .info-row .icon {
+                        margin-top: 0.25rem;
+                        color: rgba(255, 255, 255, 0.6);
+                        flex-shrink: 0;
+                    }
+                    
+                    .info-content {
+                        flex: 1;
+                        min-width: 0; /* Allow text truncation */
+                    }
+                    
+                    .main-text {
+                        font-weight: 600;
+                        color: var(--color-text-primary);
+                        margin-bottom: 0.25rem;
+                        white-space: nowrap;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                    }
+                    
+                    .sub-text {
+                        font-size: 0.875rem;
+                        color: rgba(255, 255, 255, 0.5);
+                        word-break: break-all;
+                    }
+                    
+                    .amount-row {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        margin-top: 0.5rem;
+                        padding-top: 1rem;
+                        border-top: 1px solid rgba(255, 255, 255, 0.1);
+                    }
+                    
+                    .amount {
+                        font-size: 1.5rem;
+                        font-weight: 700;
+                        color: var(--color-success);
+                    }
+                    
+                    .payment-card-footer {
+                        margin-top: 1rem;
+                        text-align: right;
+                        font-size: 0.75rem;
+                        color: rgba(255, 255, 255, 0.4);
+                        font-style: italic;
+                    }
+                    
+                    .no-records {
+                        text-align: center;
+                        padding: 2rem;
+                        color: rgba(255, 255, 255, 0.5);
+                        background: rgba(255, 255, 255, 0.03);
+                        border-radius: 12px;
+                    }
+                }
+            `}</style>
+        </div>
     );
 };
 
