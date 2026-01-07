@@ -22,7 +22,8 @@ import {
   Database,
   FileText,
   FileSignature,
-  Crown
+  Crown,
+  CreditCard
 } from 'lucide-react';
 
 const Sidebar = ({ role = 'artist' }) => {
@@ -74,6 +75,7 @@ const Sidebar = ({ role = 'artist' }) => {
     { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
     { to: '/admin/songs', icon: FileCheck, label: 'Song Approvals' },
     { to: '/admin/payments', icon: DollarSign, label: 'Payment' },
+    { to: '/admin/razorpay-payments', icon: CreditCard, label: 'Razorpay Payments' },
     { to: '/admin/claims', icon: AlertCircle, label: 'Claims Management' },
     { to: '/admin/cms', icon: Youtube, label: 'CMS Management' },
     { to: '/admin/content', icon: Trash2, label: 'Content Management' },
@@ -166,7 +168,7 @@ const Sidebar = ({ role = 'artist' }) => {
 
         <style>{`
         .mobile-menu-toggle {
-          display: none;
+          display: none; /* Hidden by default on desktop */
           position: fixed;
           top: 1rem;
           top: max(1rem, env(safe-area-inset-top)); /* Safe area for notched phones */
@@ -186,7 +188,6 @@ const Sidebar = ({ role = 'artist' }) => {
           transition: all var(--transition-base);
           -webkit-tap-highlight-color: transparent;
           touch-action: manipulation;
-          display: flex;
           align-items: center;
           justify-content: center;
         }
@@ -409,7 +410,7 @@ const Sidebar = ({ role = 'artist' }) => {
         /* Mobile Responsive Styles */
         @media (max-width: 768px) {
           .mobile-menu-toggle {
-            display: block;
+            display: flex; /* Show in mobile view with flex for centering */
           }
 
           .mobile-overlay {

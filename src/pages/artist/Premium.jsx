@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import Sidebar from '../../components/Sidebar';
 import { Crown, Check, X, Plus } from 'lucide-react';
+import { database } from '../../firebase';
+import { ref, push, set } from 'firebase/database';
 
 const Premium = () => {
   const { user } = useAuth();
@@ -28,12 +30,37 @@ const Premium = () => {
       name: 'LokSetu Music Platform',
       description: `${planName} Subscription`,
       image: '/logo.png', // Add your logo here
-      handler: function (response) {
-        // Payment successful
-        alert(`Payment Successful! Payment ID: ${response.razorpay_payment_id}`);
-        console.log('Payment Response:', response);
-        // Here you can save payment details to Firebase
-        // and update user's subscription status
+      handler: async function (response) {
+        // Payment successful - Save to Firebase
+        try {
+          const paymentData = {
+            userName: user?.name || 'Unknown',
+            userEmail: user?.email || '',
+            userUid: user?.uid || '',
+            paymentId: response.razorpay_payment_id,
+            orderId: response.razorpay_order_id || '',
+            signature: response.razorpay_signature || '',
+            method: 'Razorpay',
+            status: 'Success',
+            amount: amount,
+            currency: 'INR',
+            plan: planName,
+            timestamp: new Date().toISOString(),
+            date: new Date().toLocaleDateString('en-IN'),
+            time: new Date().toLocaleTimeString('en-IN')
+          };
+
+          // Save to Firebase Realtime Database
+          const paymentsRef = ref(database, 'razorpayPayments');
+          const newPaymentRef = push(paymentsRef);
+          await set(newPaymentRef, paymentData);
+
+          alert(`Payment Successful! Payment ID: ${response.razorpay_payment_id}`);
+          console.log('Payment saved to Firebase:', paymentData);
+        } catch (error) {
+          console.error('Error saving payment to Firebase:', error);
+          alert('Payment successful but failed to save details. Please contact support.');
+        }
       },
       prefill: {
         name: user?.name || '',

@@ -30,6 +30,7 @@ import PaymentRequests from './pages/admin/PaymentRequests';
 import PaymentMigration from './pages/admin/PaymentMigration';
 import Reports from './pages/admin/Reports';
 import AgreementManagement from './pages/admin/AgreementManagement';
+import RazorpayPayments from './pages/admin/RazorpayPayments';
 
 import IndexPage from './landingpages/pages/Web/IndexPage';
 import NavbarPage from './landingpages/pages/Web/NavbarPage';
@@ -294,6 +295,14 @@ function App() {
                         element={
                             <ProtectedRoute allowedRoles={['admin']}>
                                 <Reports />
+                            </ProtectedRoute>
+                        }
+                    />
+                    <Route
+                        path="/admin/razorpay-payments"
+                        element={
+                            <ProtectedRoute allowedRoles={['admin']}>
+                                <RazorpayPayments />
                             </ProtectedRoute>
                         }
                     />

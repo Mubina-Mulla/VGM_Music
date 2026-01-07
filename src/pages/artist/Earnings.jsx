@@ -288,8 +288,10 @@ const Earnings = () => {
 
     // CSV Export Functions
     const downloadCSV = (data, filename) => {
-        const csv = data.join('\n');
-        const blob = new Blob([csv], { type: 'text/csv' });
+        // Add UTF-8 BOM for proper Excel encoding
+        const BOM = '\uFEFF';
+        const csv = BOM + data.join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
@@ -300,79 +302,152 @@ const Earnings = () => {
         URL.revokeObjectURL(url);
     };
 
+    const escapeCSV = (value) => {
+        if (value === null || value === undefined) return '';
+        const stringValue = String(value);
+        // Escape quotes and wrap in quotes if contains comma, quote, or newline
+        if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
+            return `"${stringValue.replace(/"/g, '""')}"`;
+        }
+        return stringValue;
+    };
+
     const exportApprovedSongs = () => {
         // Get filtered payment requests based on selected month
         const filteredPayments = getFilteredPayments();
 
         // Use payment requests directly - they already contain the data we need
-        const dataToExport = selectedDate ? filteredPayments : paymentRequests;
+        const dataToExport = filteredPayments.filter(payment => {
+            // Include both song payments and admin payments
+            const matchesSearch = payment.songTitle?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                payment.month?.includes(searchTerm);
+            const matchesStatus = statusFilter === 'all' || payment.status === statusFilter;
+            return matchesSearch && matchesStatus;
+        });
 
-        const headers = ['Song Title', 'Requested Amount', 'Request Date', 'Status'];
-        const rows = dataToExport.map(request => {
-            const song = approvedSongs.find(s => s.id === request.songId);
+        const headers = [
+            'Date',
+            'Song Title / Month',
+            'Amount (₹)',
+            'Status',
+            'Payment Date',
+            'Payment Mode',
+            'Note'
+        ];
+
+        const rows = dataToExport.map(payment => {
+            const requestDate = payment.requestedAt ? new Date(payment.requestedAt).toLocaleDateString('en-IN') : 'N/A';
+            const paymentDate = payment.paidAt ? new Date(payment.paidAt).toLocaleDateString('en-IN') : 'N/A';
+            const songOrMonth = payment.songTitle || (payment.month ? formatMonthLabel(payment.month) : 'N/A');
+
             return [
-                `"${song?.title || request.songId || ''}"`,
-                request?.amount || 0,
-                request?.requestedAt ? new Date(request.requestedAt).toLocaleDateString() : 'N/A',
-                request.status || 'PENDING'
+                escapeCSV(requestDate),
+                escapeCSV(songOrMonth),
+                escapeCSV(payment.amount || 0),
+                escapeCSV((payment.status || 'pending').toUpperCase()),
+                escapeCSV(paymentDate),
+                escapeCSV(payment.paymentMode || 'N/A'),
+                escapeCSV(payment.note || '')
             ];
         });
+
         const csv = [headers.join(','), ...rows.map(row => row.join(','))];
         const dateLabel = getCurrentFilterLabel().replace(/\s+/g, '_');
-        downloadCSV(csv, `Approved_Songs_Payment_${dateLabel}.csv`);
-        showToast('CSV exported successfully!', 'success');
+        const filename = `Payment_Report_${dateLabel}_${new Date().toLocaleDateString('en-IN').replace(/\//g, '-')}.csv`;
+        downloadCSV(csv, filename);
+        showToast('CSV exported successfully! Check your downloads.', 'success');
     };
 
     const exportPaymentHistory = () => {
         const filteredPayments = getFilteredPayments().filter(payment => {
-            const songTitle = payment.songTitle || 'Unknown Song';
+            const songTitle = payment.songTitle || payment.month || 'Unknown';
             return songTitle.toLowerCase().includes(searchTerm.toLowerCase());
         });
 
-        const headers = ['Request Date', 'Song', 'Amount', 'Payment Mode', 'Status', 'Payment Date', 'Note'];
+        const headers = [
+            'Request Date',
+            'Song Title / Month',
+            'Amount (₹)',
+            'Payment Mode',
+            'Status',
+            'Payment Date',
+            'Processed By',
+            'Note'
+        ];
+
         const rows = filteredPayments.map(payment => [
-            payment.requestedAt ? new Date(payment.requestedAt).toLocaleDateString() : 'N/A',
-            `"${payment.songTitle || 'Unknown'}"`,
-            payment.amount || 0,
-            payment.paymentMode || 'N/A',
-            payment.status || 'pending',
-            payment.paidAt ? new Date(payment.paidAt).toLocaleDateString() : 'N/A',
-            `"${payment.note || ''}"`
+            escapeCSV(payment.requestedAt ? new Date(payment.requestedAt).toLocaleDateString('en-IN') : 'N/A'),
+            escapeCSV(payment.songTitle || (payment.month ? formatMonthLabel(payment.month) : 'Unknown')),
+            escapeCSV(payment.amount || 0),
+            escapeCSV(payment.paymentMode || 'N/A'),
+            escapeCSV((payment.status || 'pending').toUpperCase()),
+            escapeCSV(payment.paidAt ? new Date(payment.paidAt).toLocaleDateString('en-IN') : 'N/A'),
+            escapeCSV(payment.paidBy || 'N/A'),
+            escapeCSV(payment.note || '')
         ]);
+
         const csv = [headers.join(','), ...rows.map(row => row.join(','))];
         const dateLabel = getCurrentFilterLabel().replace(/\s+/g, '_');
-        downloadCSV(csv, `Payment_History_${dateLabel}.csv`);
-        showToast('CSV exported successfully!', 'success');
+        const filename = `Payment_History_${dateLabel}_${new Date().toLocaleDateString('en-IN').replace(/\//g, '-')}.csv`;
+        downloadCSV(csv, filename);
+        showToast('Payment history exported successfully!', 'success');
     };
 
     const exportPendingPayments = () => {
         const pendingPayments = getFilteredPayments().filter(r => r.status === 'pending');
-        const headers = ['Song Title', 'Amount', 'Request Date'];
-        const rows = pendingPayments.map(payment => [
-            payment.songTitle || 'Unknown',
-            payment.amount || 0,
-            payment.requestedAt ? new Date(payment.requestedAt).toLocaleDateString() : 'N/A'
-        ]);
+
+        const headers = [
+            'Request Date',
+            'Song Title / Month',
+            'Amount (₹)',
+            'Days Pending'
+        ];
+
+        const rows = pendingPayments.map(payment => {
+            const requestDate = payment.requestedAt ? new Date(payment.requestedAt) : new Date();
+            const daysPending = Math.floor((new Date() - requestDate) / (1000 * 60 * 60 * 24));
+
+            return [
+                escapeCSV(requestDate.toLocaleDateString('en-IN')),
+                escapeCSV(payment.songTitle || (payment.month ? formatMonthLabel(payment.month) : 'Unknown')),
+                escapeCSV(payment.amount || 0),
+                escapeCSV(daysPending)
+            ];
+        });
+
         const csv = [headers.join(','), ...rows.map(row => row.join(','))];
         const dateLabel = getCurrentFilterLabel().replace(/\s+/g, '_');
-        downloadCSV(csv, `Pending_Payments_${dateLabel}.csv`);
-        showToast('CSV exported successfully!', 'success');
+        const filename = `Pending_Payments_${dateLabel}_${new Date().toLocaleDateString('en-IN').replace(/\//g, '-')}.csv`;
+        downloadCSV(csv, filename);
+        showToast('Pending payments exported successfully!', 'success');
     };
 
     const exportPaidPayments = () => {
         const paidPayments = getFilteredPayments().filter(r => r.status === 'paid');
-        const headers = ['Song Title', 'Amount', 'Payment Date', 'Payment Mode', 'Note'];
+
+        const headers = [
+            'Payment Date',
+            'Song Title / Month',
+            'Amount (₹)',
+            'Payment Mode',
+            'Processed By',
+            'Note'
+        ];
+
         const rows = paidPayments.map(payment => [
-            payment.songTitle || 'Unknown',
-            payment.amount || 0,
-            payment.paidAt ? new Date(payment.paidAt).toLocaleDateString() : 'N/A',
-            payment.paymentMode || 'N/A',
-            payment.note || ''
+            escapeCSV(payment.paidAt ? new Date(payment.paidAt).toLocaleDateString('en-IN') : 'N/A'),
+            escapeCSV(payment.songTitle || (payment.month ? formatMonthLabel(payment.month) : 'Unknown')),
+            escapeCSV(payment.amount || 0),
+            escapeCSV(payment.paymentMode || 'N/A'),
+            escapeCSV(payment.paidBy || 'N/A'),
+            escapeCSV(payment.note || '')
         ]);
+
         const csv = [headers.join(','), ...rows.map(row => row.join(','))];
         const dateLabel = getCurrentFilterLabel().replace(/\s+/g, '_');
-        downloadCSV(csv, `Paid_Payments_${dateLabel}.csv`);
-        showToast('CSV exported successfully!', 'success');
+        const filename = `Paid_Payments_${dateLabel}_${new Date().toLocaleDateString('en-IN').replace(/\//g, '-')}.csv`;
+        downloadCSV(csv, filename);
+        showToast('Paid payments exported successfully!', 'success');
     };
 
     const downloadInvoice = (request) => {
