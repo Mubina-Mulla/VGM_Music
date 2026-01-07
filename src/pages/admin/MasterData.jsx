@@ -60,15 +60,17 @@ const MasterData = () => {
                             console.log(`   emailKey: "${emailKey}"`);
                             console.log(`   user.uid from Firebase: "${user.uid}"`);
                             console.log(`   Final UID being used: "${uid}"`);
+                            console.log(`   Profile Completed: ${user.profileCompleted ? 'YES ✅' : 'NO ❌'}`);
                             console.log(`   ⚠️ ${user.uid ? 'Has UID' : 'NO UID - using emailKey!'}`);
 
-                            // Only add if email not already in map (prevents duplicates by email)
-                            if (!artistsMap.has(email)) {
+                            // Only add if email not already in map AND profile is complete
+                            if (!artistsMap.has(email) && user.profileCompleted === true) {
                                 artistsMap.set(email, {
                                     uid: uid,
                                     emailKey: emailKey,
                                     name: user.name || email.split('@')[0],
-                                    email: email
+                                    email: email,
+                                    profileCompleted: user.profileCompleted
                                 });
                             }
                         });
@@ -77,10 +79,10 @@ const MasterData = () => {
                         const artistsList = Array.from(artistsMap.values())
                             .sort((a, b) => a.name.localeCompare(b.name));
 
-                        console.log('👥 Artists loaded:', artistsList.length);
+                        console.log('👥 Artists loaded (with complete profiles):', artistsList.length);
                         console.log('📋 Artists details:');
                         artistsList.forEach(artist => {
-                            console.log(`  - ${artist.name}: emailKey="${artist.emailKey}", email="${artist.email}"`);
+                            console.log(`  - ${artist.name}: emailKey="${artist.emailKey}", email="${artist.email}", profileCompleted=${artist.profileCompleted}`);
                         });
 
                         setArtists(artistsList);
@@ -617,34 +619,46 @@ const MasterData = () => {
 
                     .notification {
                         position: fixed;
-                        top: 2rem;
-                        right: 2rem;
-                        padding: 1rem 1.5rem;
-                        border-radius: 8px;
+                        top: 1.5rem;
+                        left: 50%;
+                        transform: translateX(-50%);
+                        padding: 0.875rem 1.25rem;
+                        border-radius: 10px;
                         font-weight: 600;
+                        font-size: 0.9375rem;
                         z-index: 10000;
-                        animation: slideIn 0.3s ease-out;
+                        animation: slideInTop 0.3s ease-out;
+                        max-width: 450px;
+                        min-width: 300px;
+                        width: auto;
+                        height: auto;
+                        max-height: 100px;
+                        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+                        text-align: center;
+                        line-height: 1.4;
                     }
 
                     .notification.success {
-                        background: rgba(34, 197, 94, 0.2);
-                        border: 1px solid rgba(34, 197, 94, 0.4);
-                        color: #22C55E;
+                        background: rgba(34, 197, 94, 0.95);
+                        border: 1px solid rgba(34, 197, 94, 1);
+                        color: #ffffff;
+                        backdrop-filter: blur(10px);
                     }
 
                     .notification.error {
-                        background: rgba(239, 68, 68, 0.2);
-                        border: 1px solid rgba(239, 68, 68, 0.4);
-                        color: #EF4444;
+                        background: rgba(239, 68, 68, 0.95);
+                        border: 1px solid rgba(239, 68, 68, 1);
+                        color: #ffffff;
+                        backdrop-filter: blur(10px);
                     }
 
-                    @keyframes slideIn {
+                    @keyframes slideInTop {
                         from {
-                            transform: translateX(100%);
+                            transform: translateX(-50%) translateY(-100%);
                             opacity: 0;
                         }
                         to {
-                            transform: translateX(0);
+                            transform: translateX(-50%) translateY(0);
                             opacity: 1;
                         }
                     }
@@ -1101,13 +1115,55 @@ const MasterData = () => {
                             padding: 0.5rem 0.875rem !important;
                         }
 
-                        /* Notification - better mobile positioning */
+                        /* Notification - compact toast at top center */
                         .notification {
-                            top: 1rem !important;
-                            right: 1rem !important;
-                            left: 1rem !important;
-                            max-width: calc(100vw - 2rem) !important;
+                            position: fixed !important;
+                            top: 1.5rem !important;
+                            left: 50% !important;
+                            right: auto !important;
+                            bottom: auto !important;
+                            transform: translateX(-50%) !important;
+                            width: auto !important;
+                            max-width: 90vw !important;
+                            min-width: 260px !important;
+                            max-height: 80px !important;
+                            height: auto !important;
                             font-size: 0.875rem !important;
+                            line-height: 1.4 !important;
+                            padding: 0.875rem 1.125rem !important;
+                            margin: 0 !important;
+                            box-sizing: border-box !important;
+                            z-index: 99999 !important;
+                            text-align: center !important;
+                            word-wrap: break-word !important;
+                            overflow-wrap: break-word !important;
+                            border-radius: 10px !important;
+                            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5) !important;
+                            display: inline-block !important;
+                            white-space: normal !important;
+                        }
+
+                        .notification.success {
+                            background: rgba(34, 197, 94, 0.95) !important;
+                            border: 1px solid rgba(34, 197, 94, 1) !important;
+                            color: #ffffff !important;
+                        }
+
+                        .notification.error {
+                            background: rgba(239, 68, 68, 0.95) !important;
+                            border: 1px solid rgba(239, 68, 68, 1) !important;
+                            color: #ffffff !important;
+                        }
+
+                        @keyframes slideIn {
+                            from {
+                                transform: translateX(-50%) translateY(-100%);
+                                opacity: 0;
+                            }
+                            to {
+                                transform: translateX(-50%) translateY(0);
+                                opacity: 1;
+                            }
                         }
 
                         /* Loading container */

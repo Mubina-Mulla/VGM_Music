@@ -672,19 +672,64 @@ const CMSManagement = () => {
         }
 
         @media (max-width: 768px) {
+          .dashboard-main {
+            width: 100% !important;
+            max-width: 100vw !important;
+            overflow-x: hidden !important;
+            box-sizing: border-box !important;
+            padding: 1rem !important;
+            margin: 0 !important;
+          }
+
           .filters-section {
-            flex-direction: column;
+            flex-direction: column !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+            gap: 1rem !important;
+            padding: 1rem !important;
+            margin: 0 !important;
+          }
+
+          .search-wrapper {
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+          }
+
+          .search-input {
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+            font-size: 16px !important; /* Prevent iOS zoom */
           }
 
           .status-filters {
+            width: 100% !important;
+            max-width: 100% !important;
             justify-content: center;
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 0.5rem;
+            display: grid !important;
+            grid-template-columns: repeat(2, 1fr) !important;
+            gap: 0.5rem !important;
+            box-sizing: border-box !important;
+            margin: 0 !important;
+            padding: 0 !important;
           }
           
           .status-filters button:first-child {
              grid-column: span 2;
+          }
+
+          .status-filters button {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            box-sizing: border-box !important;
+            padding: 0.875rem 1rem !important;
+            font-size: 0.9375rem !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
           }
 
           .mobile-view { 

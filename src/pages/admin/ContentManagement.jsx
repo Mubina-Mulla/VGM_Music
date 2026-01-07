@@ -599,11 +599,16 @@ const ContentManagement = () => {
         @media (max-width: 768px) {
           /* Ensure the main container doesn't overflow */
           :global(.dashboard-main) {
-            width: 100%;
-            max-width: 100vw;
-            overflow-x: hidden;
-            box-sizing: border-box;
-            padding: 1rem;
+            width: 100% !important;
+            max-width: 100vw !important;
+            overflow-x: hidden !important;
+            box-sizing: border-box !important;
+            padding: 1rem !important;
+            margin: 0 !important;
+          }
+
+          :global(.dashboard-main) * {
+            max-width: 100% !important;
           }
 
           .mobile-view { 
@@ -750,13 +755,21 @@ const ContentManagement = () => {
             width: 100% !important;
             max-width: 100% !important;
             box-sizing: border-box !important;
-            margin-left: 0 !important;
-            margin-right: 0 !important;
+            margin: 0 !important;
           }
           
           :global(.search-wrapper) {
             max-width: 100% !important;
             width: 100% !important;
+            min-width: 0 !important;
+            flex: none !important;
+            box-sizing: border-box !important;
+            margin: 0 !important;
+          }
+
+          :global(.search-wrapper) input {
+            width: 100% !important;
+            max-width: 100% !important;
             box-sizing: border-box !important;
           }
           
@@ -765,34 +778,50 @@ const ContentManagement = () => {
             flex-direction: column !important;
             width: 100% !important;
             max-width: 100% !important;
+            min-width: 0 !important;
             gap: 0.75rem !important;
             box-sizing: border-box !important;
+            margin: 0 !important;
+            padding: 0 !important;
           }
           
           :global(.action-controls) select {
             width: 100% !important;
             max-width: 100% !important;
+            min-width: 0 !important;
             margin: 0 !important;
             padding: 0.75rem !important;
             box-sizing: border-box !important;
+            flex-shrink: 0 !important;
           }
 
           :global(.action-controls) button {
             width: 100% !important;
             max-width: 100% !important;
+            min-width: 0 !important;
             margin: 0 !important;
+            padding: 0.875rem 1rem !important;
             justify-content: center !important;
             box-sizing: border-box !important;
+            flex-shrink: 0 !important;
           }
 
           .add-content-btn {
-            padding: 12px 20px !important;
+            padding: 12px 16px !important;
             font-size: 1rem !important;
             gap: 8px !important;
-            white-space: nowrap;
+            white-space: nowrap !important;
             width: 100% !important;
             max-width: 100% !important;
+            min-width: 0 !important;
             box-sizing: border-box !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+          }
+
+          .add-content-btn span {
+            display: inline !important;
           }
 
           :global(.glass-card) {
