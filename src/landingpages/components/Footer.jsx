@@ -53,7 +53,7 @@ const Footer = () => {
                 <Instagram size={24} />
               </a>
               <a
-                href="https://www.facebook.com/vgmmusic"
+                href="https://www.facebook.com/loksetumusic"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Facebook"

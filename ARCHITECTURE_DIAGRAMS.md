@@ -1,4 +1,4 @@
-# 🏗️ VGM Music Platform - Architecture Diagrams
+# 🏗️ Loksetu Music Platform - Architecture Diagrams
 
 ## System Architecture Overview
 

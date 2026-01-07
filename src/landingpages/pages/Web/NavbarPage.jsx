@@ -97,37 +97,37 @@ const Navbar = () => {
   const isNonHomePage = location.pathname !== '/';
 
   return (
-    <header className={`vgm-navbar ${isScrolled || isNonHomePage ? 'vgm-navbar-scrolled' : ''}`}>
-      <div className="container vgm-navbar-inner flex items-center justify-between gap-8">
-        <Link to="/" className="vgm-navbar-logo inline-flex items-center gap-2" onClick={() => scrollToSection('#home')}>
-          <div className="vgm-navbar-logo-icon flex items-center justify-center">
+    <header className={`loksetu-navbar ${isScrolled || isNonHomePage ? 'loksetu-navbar-scrolled' : ''}`}>
+      <div className="container loksetu-navbar-inner flex items-center justify-between gap-8">
+        <Link to="/" className="loksetu-navbar-logo inline-flex items-center gap-2" onClick={() => scrollToSection('#home')}>
+          <div className="loksetu-navbar-logo-icon flex items-center justify-center">
             <img src={logo} alt="Loksetu Music" className="w-full h-full object-cover rounded-xl" />
           </div>
           <span>Loksetu Music</span>
         </Link>
 
-        <nav className="vgm-navbar-links flex items-center justify-center gap-6 flex-1">
+        <nav className="loksetu-navbar-links flex items-center justify-center gap-6 flex-1">
           <button
             type="button"
             onClick={() => scrollToSection('#home')}
-            className={`vgm-navbar-link ${isActive('#home') || (!activeHash && location.pathname === '/') ? 'active' : ''} text-xs md:text-sm font-semibold tracking-[0.18em] uppercase bg-transparent border-0`}
+            className={`loksetu-navbar-link ${isActive('#home') || (!activeHash && location.pathname === '/') ? 'active' : ''} text-xs md:text-sm font-semibold tracking-[0.18em] uppercase bg-transparent border-0`}
           >
             Home
           </button>
 
-          <div className="vgm-navbar-dropdown relative">
+          <div className="loksetu-navbar-dropdown relative">
             <button
-              className={`vgm-navbar-link vgm-navbar-link-button inline-flex items-center gap-1 text-xs md:text-sm font-semibold tracking-[0.18em] uppercase ${isServicesActive() ? 'active' : ''}`}
+              className={`loksetu-navbar-link loksetu-navbar-link-button inline-flex items-center gap-1 text-xs md:text-sm font-semibold tracking-[0.18em] uppercase ${isServicesActive() ? 'active' : ''}`}
               type="button"
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
             >
               Our Service
-              <span className="vgm-navbar-caret">▾</span>
+              <span className="loksetu-navbar-caret">▾</span>
             </button>
-            <div className={`vgm-navbar-dropdown-menu glass-card mt-2 shadow-lg ${isDropdownOpen ? 'open' : ''}`}>
+            <div className={`loksetu-navbar-dropdown-menu glass-card mt-2 shadow-lg ${isDropdownOpen ? 'open' : ''}`}>
               <button
                 type="button"
-                className="vgm-navbar-dropdown-item flex items-center rounded-md text-sm px-3 py-2 hover:bg-white/5 bg-transparent border-0 text-left w-full"
+                className="loksetu-navbar-dropdown-item flex items-center rounded-md text-sm px-3 py-2 hover:bg-white/5 bg-transparent border-0 text-left w-full"
                 onClick={() => {
                   setIsDropdownOpen(false);
                   navigate('/services?tab=music');
@@ -137,7 +137,7 @@ const Navbar = () => {
               </button>
               <button
                 type="button"
-                className="vgm-navbar-dropdown-item flex items-center rounded-md text-sm px-3 py-2 hover:bg-white/5 bg-transparent border-0 text-left w-full"
+                className="loksetu-navbar-dropdown-item flex items-center rounded-md text-sm px-3 py-2 hover:bg-white/5 bg-transparent border-0 text-left w-full"
                 onClick={() => {
                   setIsDropdownOpen(false);
                   navigate('/services?tab=marketing');
@@ -151,7 +151,7 @@ const Navbar = () => {
           <button
             type="button"
             onClick={() => scrollToSection('#about')}
-            className={`vgm-navbar-link ${isActive('#about') ? 'active' : ''} text-xs md:text-sm font-semibold tracking-[0.18em] uppercase bg-transparent border-0`}
+            className={`loksetu-navbar-link ${isActive('#about') ? 'active' : ''} text-xs md:text-sm font-semibold tracking-[0.18em] uppercase bg-transparent border-0`}
           >
             About
           </button>
@@ -159,7 +159,7 @@ const Navbar = () => {
           <button
             type="button"
             onClick={() => scrollToSection('#distribution-platforms')}
-            className={`vgm-navbar-link ${isActive('#distribution-platforms') ? 'active' : ''} text-xs md:text-sm font-semibold tracking-[0.18em] uppercase bg-transparent border-0`}
+            className={`loksetu-navbar-link ${isActive('#distribution-platforms') ? 'active' : ''} text-xs md:text-sm font-semibold tracking-[0.18em] uppercase bg-transparent border-0`}
           >
             Distribution Platform
           </button>
@@ -167,14 +167,14 @@ const Navbar = () => {
           <button
             type="button"
             onClick={() => scrollToSection('#contact')}
-            className={`vgm-navbar-link ${isActive('#contact') ? 'active' : ''} text-xs md:text-sm font-semibold tracking-[0.18em] uppercase bg-transparent border-0`}
+            className={`loksetu-navbar-link ${isActive('#contact') ? 'active' : ''} text-xs md:text-sm font-semibold tracking-[0.18em] uppercase bg-transparent border-0`}
           >
             Contact Us
           </button>
         </nav>
 
         <button
-          className="vgm-navbar-menu-btn inline-flex items-center justify-center md:hidden"
+          className="loksetu-navbar-menu-btn inline-flex items-center justify-center md:hidden"
           onClick={() => setIsOpen(!isOpen)}
           aria-label="Toggle navigation"
         >
@@ -182,16 +182,16 @@ const Navbar = () => {
         </button>
       </div>
 
-      <div className={`vgm-navbar-mobile ${isOpen ? 'open' : ''}`}>
-        <div className="vgm-navbar-mobile-content rounded-2xl">
-          <nav className="vgm-navbar-mobile-links">
+      <div className={`loksetu-navbar-mobile ${isOpen ? 'open' : ''}`}>
+        <div className="loksetu-navbar-mobile-content rounded-2xl">
+          <nav className="loksetu-navbar-mobile-links">
             <button
               type="button"
               onClick={() => {
                 scrollToSection('#home');
                 setIsOpen(false);
               }}
-              className={`vgm-navbar-mobile-link ${isActive('#home') || (!activeHash && location.pathname === '/') ? 'active' : ''}`}
+              className={`loksetu-navbar-mobile-link ${isActive('#home') || (!activeHash && location.pathname === '/') ? 'active' : ''}`}
             >
               Home
             </button>
@@ -199,14 +199,14 @@ const Navbar = () => {
             <button
               type="button"
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className={`vgm-navbar-mobile-link ${isServicesActive() ? 'active' : ''}`}
+              className={`loksetu-navbar-mobile-link ${isServicesActive() ? 'active' : ''}`}
             >
               Our Service
-              <span className={`vgm-navbar-mobile-caret ${isDropdownOpen ? 'open' : ''}`}>▾</span>
+              <span className={`loksetu-navbar-mobile-caret ${isDropdownOpen ? 'open' : ''}`}>▾</span>
             </button>
 
             {isDropdownOpen && (
-              <div className="vgm-navbar-mobile-dropdown">
+              <div className="loksetu-navbar-mobile-dropdown">
                 <button
                   type="button"
                   onClick={() => {
@@ -214,7 +214,7 @@ const Navbar = () => {
                     setIsOpen(false);
                     setIsDropdownOpen(false);
                   }}
-                  className={`vgm-navbar-mobile-link-sub ${location.pathname === '/services' && location.search.includes('tab=music') ? 'active' : ''}`}
+                  className={`loksetu-navbar-mobile-link-sub ${location.pathname === '/services' && location.search.includes('tab=music') ? 'active' : ''}`}
                 >
                   Music
                 </button>
@@ -225,7 +225,7 @@ const Navbar = () => {
                     setIsOpen(false);
                     setIsDropdownOpen(false);
                   }}
-                  className={`vgm-navbar-mobile-link-sub ${location.pathname === '/services' && location.search.includes('tab=marketing') ? 'active' : ''}`}
+                  className={`loksetu-navbar-mobile-link-sub ${location.pathname === '/services' && location.search.includes('tab=marketing') ? 'active' : ''}`}
                 >
                   Digital Marketing
                 </button>
@@ -238,7 +238,7 @@ const Navbar = () => {
                 scrollToSection('#about');
                 setIsOpen(false);
               }}
-              className={`vgm-navbar-mobile-link ${isActive('#about') ? 'active' : ''}`}
+              className={`loksetu-navbar-mobile-link ${isActive('#about') ? 'active' : ''}`}
             >
               About
             </button>
@@ -249,7 +249,7 @@ const Navbar = () => {
                 scrollToSection('#distribution-platforms');
                 setIsOpen(false);
               }}
-              className={`vgm-navbar-mobile-link ${isActive('#distribution-platforms') ? 'active' : ''}`}
+              className={`loksetu-navbar-mobile-link ${isActive('#distribution-platforms') ? 'active' : ''}`}
             >
               Distribution Platform
             </button>
@@ -260,7 +260,7 @@ const Navbar = () => {
                 scrollToSection('#contact');
                 setIsOpen(false);
               }}
-              className={`vgm-navbar-mobile-link ${isActive('#contact') ? 'active' : ''}`}
+              className={`loksetu-navbar-mobile-link ${isActive('#contact') ? 'active' : ''}`}
             >
               Contact Us
             </button>
@@ -269,7 +269,7 @@ const Navbar = () => {
       </div>
 
       <style>{`
-        .vgm-navbar {
+        .loksetu-navbar {
           position: fixed;
           top: 0;
           left: 0;
@@ -281,18 +281,18 @@ const Navbar = () => {
           backdrop-filter: none;
         }
 
-        .vgm-navbar-scrolled {
+        .loksetu-navbar-scrolled {
           background: #0B0B12;
           border-bottom: 1px solid #1F2540;
           box-shadow: 0 10px 30px rgba(11, 11, 18, 0.7);
           backdrop-filter: blur(12px);
         }
 
-        .vgm-navbar-scrolled .vgm-navbar-inner {
+        .loksetu-navbar-scrolled .loksetu-navbar-inner {
           padding: 0.75rem 3rem;
         }
 
-        .vgm-navbar-inner {
+        .loksetu-navbar-inner {
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -300,7 +300,7 @@ const Navbar = () => {
           gap: 3rem;
         }
 
-        .vgm-navbar-logo {
+        .loksetu-navbar-logo {
           display: inline-flex;
           align-items: center;
           gap: 1rem;
@@ -312,7 +312,7 @@ const Navbar = () => {
           color: #D44CBB;
         }
 
-        .vgm-navbar-logo-icon {
+        .loksetu-navbar-logo-icon {
           width: 40px;
           height: 40px;
           border-radius: var(--radius-xl);
@@ -323,7 +323,7 @@ const Navbar = () => {
           box-shadow: var(--shadow-glow);
         }
 
-        .vgm-navbar-links {
+        .loksetu-navbar-links {
           display: flex;
           align-items: center;
           justify-content: center;
@@ -332,7 +332,7 @@ const Navbar = () => {
           margin-top: 16px;
         }
 
-        .vgm-navbar-link {
+        .loksetu-navbar-link {
           position: relative;
           font-size: 0.95rem;
           color: var(--color-text-secondary);
@@ -344,7 +344,7 @@ const Navbar = () => {
           transition: color var(--transition-base), transform var(--transition-base);
         }
 
-        .vgm-navbar-link::after {
+        .loksetu-navbar-link::after {
           content: '';
           position: absolute;
           left: 0;
@@ -356,38 +356,38 @@ const Navbar = () => {
           transition: width var(--transition-base);
         }
 
-        .vgm-navbar-link:hover::after,
-        .vgm-navbar-link.active::after {
+        .loksetu-navbar-link:hover::after,
+        .loksetu-navbar-link.active::after {
           width: 100%;
         }
 
-        .vgm-navbar-link.active {
+        .loksetu-navbar-link.active {
           color: var(--color-text-primary);
         }
 
-        .vgm-navbar-link:hover {
+        .loksetu-navbar-link:hover {
           color: var(--color-text-primary);
           transform: translateY(-1px);
         }
 
-        .vgm-navbar-scrolled .vgm-navbar-link,
-        .vgm-navbar-scrolled .vgm-navbar-link:hover,
-        .vgm-navbar-scrolled .vgm-navbar-link.active {
+        .loksetu-navbar-scrolled .loksetu-navbar-link,
+        .loksetu-navbar-scrolled .loksetu-navbar-link:hover,
+        .loksetu-navbar-scrolled .loksetu-navbar-link.active {
           color: #D44CBB;
         }
 
-        .vgm-navbar-scrolled .vgm-navbar-logo span,
-        .vgm-navbar-scrolled .vgm-navbar-caret {
+        .loksetu-navbar-scrolled .loksetu-navbar-logo span,
+        .loksetu-navbar-scrolled .loksetu-navbar-caret {
           color: #D44CBB;
         }
 
-        .vgm-navbar-scrolled .vgm-navbar-mobile-link,
-        .vgm-navbar-scrolled .vgm-navbar-mobile-link-sub,
-        .vgm-navbar-scrolled .vgm-navbar-mobile-section-title {
+        .loksetu-navbar-scrolled .loksetu-navbar-mobile-link,
+        .loksetu-navbar-scrolled .loksetu-navbar-mobile-link-sub,
+        .loksetu-navbar-scrolled .loksetu-navbar-mobile-section-title {
           color: #D44CBB;
         }
 
-        .vgm-navbar-link-button {
+        .loksetu-navbar-link-button {
           background: transparent;
           border: none;
           padding: 0.5rem 0.75rem;
@@ -397,22 +397,22 @@ const Navbar = () => {
           cursor: pointer;
         }
 
-        .vgm-navbar-caret {
+        .loksetu-navbar-caret {
           font-size: 0.8rem;
           transition: transform 0.3s ease;
         }
 
-        .vgm-navbar-dropdown-menu.open ~ .vgm-navbar-link-button .vgm-navbar-caret,
-        .vgm-navbar-link-button:hover .vgm-navbar-caret {
+        .loksetu-navbar-dropdown-menu.open ~ .loksetu-navbar-link-button .loksetu-navbar-caret,
+        .loksetu-navbar-link-button:hover .loksetu-navbar-caret {
           transform: rotate(180deg);
         }
 
-        .vgm-navbar-dropdown {
+        .loksetu-navbar-dropdown {
           position: relative;
           padding: 0.25rem 0;
         }
 
-        .vgm-navbar-dropdown-menu {
+        .loksetu-navbar-dropdown-menu {
           position: absolute;
           top: 150%;
           left: 50%;
@@ -432,13 +432,13 @@ const Navbar = () => {
           box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
         }
 
-        .vgm-navbar-dropdown-menu.open {
+        .loksetu-navbar-dropdown-menu.open {
           opacity: 1;
           transform: translateX(-50%) translateY(0);
           pointer-events: auto;
         }
 
-        .vgm-navbar-dropdown-item {
+        .loksetu-navbar-dropdown-item {
           padding: 0.875rem 1.25rem;
           border-radius: 0.5rem;
           color: rgba(255, 255, 255, 0.95);
@@ -449,13 +449,13 @@ const Navbar = () => {
           text-align: left;
         }
 
-        .vgm-navbar-dropdown-item:hover {
+        .loksetu-navbar-dropdown-item:hover {
           background: rgba(212, 76, 187, 0.2);
           color: rgba(255, 255, 255, 0.95);
           transform: translateX(4px);
         }
 
-        .vgm-navbar-menu-btn {
+        .loksetu-navbar-menu-btn {
           display: none;
           background: rgba(255, 255, 255, 0.08);
           border-radius: 0.5rem;
@@ -467,17 +467,17 @@ const Navbar = () => {
           z-index: 100;
         }
 
-        .vgm-navbar-menu-btn:hover {
+        .loksetu-navbar-menu-btn:hover {
           background: rgba(212, 76, 187, 0.2);
           border-color: rgba(212, 76, 187, 0.4);
           transform: scale(1.05);
         }
 
-        .vgm-navbar-menu-btn:active {
+        .loksetu-navbar-menu-btn:active {
           transform: scale(0.95);
         }
 
-        .vgm-navbar-mobile {
+        .loksetu-navbar-mobile {
           position: fixed;
           top: 72px;
           left: 0;
@@ -493,13 +493,13 @@ const Navbar = () => {
           z-index: 80;
         }
 
-        .vgm-navbar-mobile.open {
+        .loksetu-navbar-mobile.open {
           opacity: 1;
           pointer-events: auto;
           transform: translateY(0);
         }
 
-        .vgm-navbar-mobile-content {
+        .loksetu-navbar-mobile-content {
           max-width: 600px;
           margin: 0.5rem auto;
           padding: 1.5rem;
@@ -510,7 +510,7 @@ const Navbar = () => {
           box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
         }
 
-        .vgm-navbar-mobile-links {
+        .loksetu-navbar-mobile-links {
           display: flex;
           flex-direction: column;
           gap: 0.25rem;
@@ -518,7 +518,7 @@ const Navbar = () => {
           width: 100%;
         }
 
-        .vgm-navbar-mobile-link {
+        .loksetu-navbar-mobile-link {
           padding: 0.875rem 1rem;
           border-radius: 0.5rem;
           color: rgba(255, 255, 255, 0.9);
@@ -531,17 +531,17 @@ const Navbar = () => {
           display: block;
         }
 
-        .vgm-navbar-mobile-link.active {
+        .loksetu-navbar-mobile-link.active {
           background: rgba(212, 76, 187, 0.15);
           color: #D44CBB;
         }
 
-        .vgm-navbar-mobile-link:hover {
+        .loksetu-navbar-mobile-link:hover {
           background: rgba(255, 255, 255, 0.08);
           color: #D44CBB;
         }
 
-        .vgm-navbar-mobile-section-title {
+        .loksetu-navbar-mobile-section-title {
           margin-top: 0.75rem;
           margin-bottom: 0.25rem;
           padding: 0.5rem 1rem;
@@ -553,7 +553,7 @@ const Navbar = () => {
           text-align: center;
         }
 
-        .vgm-navbar-mobile-link-sub {
+        .loksetu-navbar-mobile-link-sub {
           padding: 0.75rem 1rem;
           border-radius: 0.5rem;
           color: rgba(255, 255, 255, 0.85);
@@ -570,34 +570,34 @@ const Navbar = () => {
           gap: 0.5rem;
         }
 
-        .vgm-navbar-mobile-link-sub::before {
+        .loksetu-navbar-mobile-link-sub::before {
           content: '•';
           color: rgba(212, 76, 187, 0.8);
           font-size: 1rem;
         }
 
-        .vgm-navbar-mobile-link-sub.active {
+        .loksetu-navbar-mobile-link-sub.active {
           background: rgba(212, 76, 187, 0.15);
           color: #D44CBB;
         }
 
-        .vgm-navbar-mobile-link-sub:hover {
+        .loksetu-navbar-mobile-link-sub:hover {
           background: rgba(255, 255, 255, 0.08);
           color: #D44CBB;
         }
 
-        .vgm-navbar-mobile-caret {
+        .loksetu-navbar-mobile-caret {
           font-size: 0.8rem;
           transition: transform 0.3s ease;
           display: inline-block;
           margin-left: 0.5rem;
         }
 
-        .vgm-navbar-mobile-caret.open {
+        .loksetu-navbar-mobile-caret.open {
           transform: rotate(180deg);
         }
 
-        .vgm-navbar-mobile-dropdown {
+        .loksetu-navbar-mobile-dropdown {
           display: flex;
           flex-direction: column;
           gap: 0.25rem;
@@ -618,10 +618,10 @@ const Navbar = () => {
         }
 
         @media (max-width: 900px) {
-          .vgm-navbar-links {
+          .loksetu-navbar-links {
             display: none !important;
           }
-          .vgm-navbar-menu-btn {
+          .loksetu-navbar-menu-btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -629,34 +629,34 @@ const Navbar = () => {
         }
 
         @media (max-width: 768px) {
-          .vgm-navbar-inner {
+          .loksetu-navbar-inner {
             padding: 1rem 1.25rem;
           }
-          .vgm-navbar-scrolled .vgm-navbar-inner {
+          .loksetu-navbar-scrolled .loksetu-navbar-inner {
             padding: 0.75rem 1.25rem;
           }
-          .vgm-navbar-logo {
+          .loksetu-navbar-logo {
             font-size: 1.1rem;
           }
-          .vgm-navbar-logo-icon {
+          .loksetu-navbar-logo-icon {
             width: 36px;
             height: 36px;
           }
-          .vgm-navbar-mobile {
+          .loksetu-navbar-mobile {
             top: 64px;
           }
-          .vgm-navbar-scrolled + .vgm-navbar-mobile {
+          .loksetu-navbar-scrolled + .loksetu-navbar-mobile {
             top: 58px;
           }
-          .vgm-navbar-links {
+          .loksetu-navbar-links {
             gap: 2rem;
           }
-          .vgm-navbar-mobile {
+          .loksetu-navbar-mobile {
             top: 64px;
             max-height: calc(100vh - 64px);
             padding: 0 1rem;
           }
-          .vgm-navbar-mobile-content {
+          .loksetu-navbar-mobile-content {
             margin: 0.5rem auto;
             padding: 1.25rem;
             max-width: 100%;
@@ -664,39 +664,39 @@ const Navbar = () => {
         }
 
         @media (max-width: 480px) {
-          .vgm-navbar-inner {
+          .loksetu-navbar-inner {
             padding: 0.875rem 1rem;
           }
-          .vgm-navbar-scrolled .vgm-navbar-inner {
+          .loksetu-navbar-scrolled .loksetu-navbar-inner {
             padding: 0.625rem 1rem;
           }
-          .vgm-navbar-logo {
+          .loksetu-navbar-logo {
             font-size: 1rem;
           }
-          .vgm-navbar-logo-icon {
+          .loksetu-navbar-logo-icon {
             width: 32px;
             height: 32px;
           }
-          .vgm-navbar-mobile {
+          .loksetu-navbar-mobile {
             top: 60px;
             max-height: calc(100vh - 60px);
             padding: 0 0.75rem;
           }
-          .vgm-navbar-scrolled + .vgm-navbar-mobile {
+          .loksetu-navbar-scrolled + .loksetu-navbar-mobile {
             top: 54px;
             max-height: calc(100vh - 54px);
           }
-          .vgm-navbar-mobile-link,
-          .vgm-navbar-mobile-link-sub {
+          .loksetu-navbar-mobile-link,
+          .loksetu-navbar-mobile-link-sub {
             font-size: 0.875rem;
             padding: 0.75rem 1rem;
           }
-          .vgm-navbar-mobile-content {
+          .loksetu-navbar-mobile-content {
             margin: 0.5rem auto;
             padding: 1rem;
             max-width: 100%;
           }
-          .vgm-navbar-mobile-section-title {
+          .loksetu-navbar-mobile-section-title {
             padding: 0.5rem 1rem;
             font-size: 0.7rem;
           }

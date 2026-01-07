@@ -233,11 +233,6 @@ const PaymentRequests = () => {
                         name = artistData.name || artistData.displayName || (email !== 'Unknown' ? email.split('@')[0] : 'Unknown Artist');
                     }
 
-                    // Debug log for Tushar
-                    if (name.includes('Tushar') || email.includes('tushar')) {
-                        console.log('Tushar Debug:', { name, email, profileCompleted: artistData.profileCompleted, key });
-                    }
-
                     // Only add artists with completed profiles
                     if (email && email !== 'Unknown' && artistData.profileCompleted === true) {
                         artists.push({ email, name, key });

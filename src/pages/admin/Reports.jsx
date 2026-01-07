@@ -60,10 +60,7 @@ const Reports = () => {
 
         artistsList.forEach(artist => {
           // Check if profile is complete
-          const isProfileComplete = artist.profileCompleted === true ||
-            (artist.name && artist.email && artist.phone &&
-              artist.pan && artist.aadhar &&
-              artist.bankAccount && artist.ifsc && artist.bankName);
+          const isProfileComplete = artist.profileCompleted === true;
 
           // Only include artists with complete profiles and unique emails
           if (isProfileComplete && artist.email && !seenEmails.has(artist.email.toLowerCase())) {

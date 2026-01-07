@@ -54,9 +54,25 @@ const Profile = () => {
   // Sync verified DOB from Aadhar to Personal Info
   useEffect(() => {
     if (user?.otpVerified && user?.verifiedDob) {
-      const dobParts = user.verifiedDob.split('-');
-      if (dobParts.length === 3) {
-        const formattedDob = `${dobParts[2]}-${dobParts[1]}-${dobParts[0]}`;
+      const dobString = user.verifiedDob.toString();
+      let formattedDob = '';
+
+      // Check if it's already YYYY-MM-DD
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dobString)) {
+        formattedDob = dobString;
+      }
+      // Check if it's DD-MM-YYYY
+      else if (/^\d{2}-\d{2}-\d{4}$/.test(dobString)) {
+        const parts = dobString.split('-');
+        formattedDob = `${parts[2]}-${parts[1]}-${parts[0]}`;
+      }
+      // Check if it's DD/MM/YYYY
+      else if (/^\d{2}\/\d{2}\/\d{4}$/.test(dobString)) {
+        const parts = dobString.split('/');
+        formattedDob = `${parts[2]}-${parts[1]}-${parts[0]}`;
+      }
+
+      if (formattedDob) {
         setFormData(prev => ({
           ...prev,
           dob: formattedDob
@@ -201,13 +217,25 @@ const Profile = () => {
         const sanitizedEmail = user.email.replace(/\./g, '_');
         const userRef = dbRef(database, `artist/${sanitizedEmail}`);
 
+        // Parse DOB for database storage (standardize to YYYY-MM-DD)
+        let dbDob = data.data.dob || '';
+        if (dbDob && typeof dbDob === 'string') {
+          if (/^\d{2}-\d{2}-\d{4}$/.test(dbDob)) {
+            const parts = dbDob.split('-');
+            dbDob = `${parts[2]}-${parts[1]}-${parts[0]}`;
+          } else if (/^\d{2}\/\d{2}\/\d{4}$/.test(dbDob)) {
+            const parts = dbDob.split('/');
+            dbDob = `${parts[2]}-${parts[1]}-${parts[0]}`;
+          }
+        }
+
         const verifiedData = {
           otpVerified: true,
           aadharVerified: true,
           aadharVerifiedAt: new Date().toISOString(),
           verifiedName: data.data.full_name || '',
           verifiedGender: data.data.gender || '',
-          verifiedDob: data.data.dob || ''
+          verifiedDob: dbDob
         };
         console.log('💾 Saving to Firebase:', verifiedData);
 
@@ -217,57 +245,12 @@ const Profile = () => {
         // Update AuthContext to trigger re-render
         await updateProfile(verifiedData);
 
-        // Update form data immediately for name
+        // Update form data immediately
         setFormData(prev => ({
           ...prev,
-          name: data.data.full_name || prev.name
+          name: data.data.full_name || prev.name,
+          dob: dbDob || prev.dob
         }));
-
-        // Update form data for DOB (convert DD-MM-YYYY to YYYY-MM-DD)
-        if (data.data.dob) {
-          console.log('📅 Received DOB from Aadhar:', data.data.dob);
-
-          // Try to parse DOB - it might come in different formats
-          let formattedDob = '';
-          const dobString = data.data.dob.toString();
-
-          // Check if it's DD-MM-YYYY format
-          if (dobString.includes('-')) {
-            const dobParts = dobString.split('-');
-            if (dobParts.length === 3) {
-              // If first part is day (DD-MM-YYYY)
-              if (dobParts[0].length <= 2) {
-                formattedDob = `${dobParts[2]}-${dobParts[1]}-${dobParts[0]}`;
-                console.log('✅ Converted DD-MM-YYYY to YYYY-MM-DD:', formattedDob);
-              }
-              // If first part is year (YYYY-MM-DD) - already in correct format
-              else if (dobParts[0].length === 4) {
-                formattedDob = dobString;
-                console.log('✅ Already in YYYY-MM-DD format:', formattedDob);
-              }
-            }
-          }
-          // Check if it's DD/MM/YYYY format
-          else if (dobString.includes('/')) {
-            const dobParts = dobString.split('/');
-            if (dobParts.length === 3) {
-              formattedDob = `${dobParts[2]}-${dobParts[1]}-${dobParts[0]}`;
-              console.log('✅ Converted DD/MM/YYYY to YYYY-MM-DD:', formattedDob);
-            }
-          }
-
-          if (formattedDob) {
-            console.log('🔄 Updating form DOB to:', formattedDob);
-            setFormData(prev => ({
-              ...prev,
-              dob: formattedDob
-            }));
-          } else {
-            console.error('❌ Could not parse DOB format:', dobString);
-          }
-        } else {
-          console.warn('⚠️ No DOB received from Aadhar API');
-        }
 
         setIsOtpVerified(true);
         setOtpSent(false);
@@ -314,18 +297,18 @@ const Profile = () => {
     e.preventDefault();
 
     // Check if profile is fully complete
-    const hasPersonalInfo = formData.name && formData.phone;
-    const hasKYCInfo = formData.pan && formData.aadhar && isOtpVerified;
-    const hasBankInfo = formData.accountHolderName && formData.bankName && formData.bankAccount && formData.ifsc;
+    const hasPersonalInfo = Boolean(formData.name && formData.phone);
+    const hasKYCInfo = Boolean(formData.pan && formData.aadhar && isOtpVerified);
+    const hasBankInfo = Boolean(formData.accountHolderName && formData.bankName && formData.bankAccount && formData.ifsc);
 
     const isFullyComplete = hasPersonalInfo && hasKYCInfo && hasBankInfo;
 
     try {
       setSaving(true);
 
-      // Update database
-      const sanitizedEmail = user.email.replace(/\./g, '_');
-      const userRef = dbRef(database, `artist/${sanitizedEmail}`);
+      // Update database - Use UID if available, fallback to sanitized email
+      const artistId = user.uid || user.email.replace(/\./g, '_');
+      const userRef = dbRef(database, `artist/${artistId}`);
 
       const updatedData = {
         ...formData,
@@ -407,8 +390,8 @@ const Profile = () => {
       console.log('Download URL obtained:', downloadUrl);
 
       // Update user profile in database - use 'artist' path for artists
-      const sanitizedEmail = user.email.replace(/\./g, '_');
-      const userRef = dbRef(database, `artist/${sanitizedEmail}`);
+      const artistId = user.uid || user.email.replace(/\./g, '_');
+      const userRef = dbRef(database, `artist/${artistId}`);
       await update(userRef, {
         profilePhoto: downloadUrl
       });

@@ -35,7 +35,7 @@ const UserApprovals = () => {
 
   const [users, setUsers] = useState(() => {
     // Load pending users from localStorage on initial mount
-    const pendingUsers = JSON.parse(localStorage.getItem('vgm_pending_users') || '[]');
+    const pendingUsers = JSON.parse(localStorage.getItem('loksetu_pending_users') || '[]');
     const allUsers = [...initialDemoUsers];
 
     pendingUsers.forEach(newUser => {
@@ -54,7 +54,7 @@ const UserApprovals = () => {
   // Refresh users list when component mounts or becomes visible
   useEffect(() => {
     const refreshUsers = () => {
-      const pendingUsers = JSON.parse(localStorage.getItem('vgm_pending_users') || '[]');
+      const pendingUsers = JSON.parse(localStorage.getItem('loksetu_pending_users') || '[]');
       const allUsers = [...initialDemoUsers];
 
       pendingUsers.forEach(newUser => {
@@ -89,7 +89,7 @@ const UserApprovals = () => {
 
     // Update localStorage
     const pendingUsers = updatedUsers.filter(u => u.status === 'pending');
-    localStorage.setItem('vgm_pending_users', JSON.stringify(pendingUsers));
+    localStorage.setItem('loksetu_pending_users', JSON.stringify(pendingUsers));
 
     setSelectedUser(null);
     alert('User approved successfully!');
@@ -109,7 +109,7 @@ const UserApprovals = () => {
 
     // Update localStorage
     const pendingUsers = updatedUsers.filter(u => u.status === 'pending');
-    localStorage.setItem('vgm_pending_users', JSON.stringify(pendingUsers));
+    localStorage.setItem('loksetu_pending_users', JSON.stringify(pendingUsers));
 
     setSelectedUser(null);
     setRejectionReason('');

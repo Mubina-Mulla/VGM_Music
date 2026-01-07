@@ -70,7 +70,7 @@ const MasterData = () => {
                                     emailKey: emailKey,
                                     name: user.name || email.split('@')[0],
                                     email: email,
-                                    profileCompleted: user.profileCompleted
+                                    profileCompleted: true
                                 });
                             }
                         });
@@ -431,10 +431,13 @@ const MasterData = () => {
                                         </div>
                                     ) : (
                                         artists
-                                            .filter(artist => artistLabelAssignments[artist.uid])
+                                            .filter(artist => {
+                                                const assignedLabels = artistLabelAssignments[artist.uid];
+                                                return assignedLabels && (Array.isArray(assignedLabels) ? assignedLabels.length > 0 : true);
+                                            })
                                             .map((artist) => {
                                                 const assignedLabels = artistLabelAssignments[artist.uid];
-                                                const labelsList = Array.isArray(assignedLabels) ? assignedLabels : [assignedLabels];
+                                                const labelsList = Array.isArray(assignedLabels) ? assignedLabels : (assignedLabels ? [assignedLabels] : []);
 
                                                 return (
                                                     <div key={artist.uid} className="assignment-card" style={{ flexDirection: 'column', alignItems: 'stretch' }}>

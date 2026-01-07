@@ -1,4 +1,4 @@
-# 🎵 VGM Music Platform
+# 🎵 Loksetu Music Platform
 
 **A premium music distribution and management platform built with React and Firebase**
 

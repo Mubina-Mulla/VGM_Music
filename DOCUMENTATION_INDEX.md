@@ -1,4 +1,4 @@
-# 📚 VGM Music Platform - Documentation Index
+# 📚 Loksetu Music Platform - Documentation Index
 
 **Last Updated:** December 11, 2025
 

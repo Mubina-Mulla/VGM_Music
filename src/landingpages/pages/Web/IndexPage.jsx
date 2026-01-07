@@ -526,7 +526,7 @@ const IndexPage = () => {
               </p>
               <div className="social-media-icons">
                 <a
-                  href="https://www.instagram.com/vgmmusic"
+                  href="https://www.instagram.com/loksetumusic"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Instagram"
@@ -534,7 +534,7 @@ const IndexPage = () => {
                   <Instagram size={20} />
                 </a>
                 <a
-                  href="https://www.facebook.com/vgmmusic"
+                  href="https://www.facebook.com/loksetumusic"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Facebook"

@@ -17,7 +17,7 @@
    - Go to Email Templates
    - Click "Create New Template"
    - Template ID: `template_artist_credentials`
-   - Subject: `Your VGM Music Artist Account Credentials`
+   - Subject: `Your Loksetu Music Artist Account Credentials`
    - Content:
    ```
    Hi {{to_name}},
@@ -33,7 +33,7 @@
    Please keep these credentials safe and change your password after first login.
 
    Best regards,
-   VGM Music Team
+   Loksetu Music Team
    ```
 
 4. **Get Your Public Key**
@@ -73,18 +73,18 @@ app.post('/api/send-credentials', async (req, res) => {
   const { to_email, to_name, artist_email, artist_password, login_url } = req.body;
 
   const mailOptions = {
-    from: 'VGM Music <your-email@gmail.com>',
+    from: 'Loksetu Music <your-email@gmail.com>',
     to: to_email,
-    subject: 'Your VGM Music Artist Account Credentials',
+    subject: 'Your Loksetu Music Artist Account Credentials',
     html: `
-      <h2>Welcome to VGM Music, ${to_name}!</h2>
+      <h2>Welcome to Loksetu Music, ${to_name}!</h2>
       <p>Your artist account has been created successfully.</p>
       <h3>Login Credentials:</h3>
       <p><strong>Email:</strong> ${artist_email}</p>
       <p><strong>Password:</strong> ${artist_password}</p>
       <p><strong>Login URL:</strong> <a href="${login_url}">${login_url}</a></p>
       <p>Please keep these credentials safe and consider changing your password after first login.</p>
-      <p>Best regards,<br>VGM Music Team</p>
+      <p>Best regards,<br>Loksetu Music Team</p>
     `
   };
 

@@ -24,7 +24,7 @@ export const AuthProvider = ({ children }) => {
     // Use sessionStorage for tab-specific sessions (allows multiple users in different tabs)
     useEffect(() => {
         console.log('🔄 AuthContext: Checking sessionStorage for user...');
-        const storedUser = sessionStorage.getItem('vgm_user');
+        const storedUser = sessionStorage.getItem('loksetu_user');
 
         if (storedUser) {
             try {
@@ -34,7 +34,7 @@ export const AuthProvider = ({ children }) => {
                 setIsAuthenticated(true);
             } catch (error) {
                 console.error('❌ Error parsing stored user:', error);
-                sessionStorage.removeItem('vgm_user');
+                sessionStorage.removeItem('loksetu_user');
             }
         } else {
             console.log('⚠️ No user in sessionStorage');
@@ -55,7 +55,7 @@ export const AuthProvider = ({ children }) => {
                 const userData = { ...adminSnap.val(), uid: firebaseUser.uid, email: firebaseUser.email, role: 'admin' };
                 setUser(userData);
                 setIsAuthenticated(true);
-                localStorage.setItem('vgm_user', JSON.stringify(userData));
+                localStorage.setItem('loksetu_user', JSON.stringify(userData));
                 return;
             }
 
@@ -68,7 +68,7 @@ export const AuthProvider = ({ children }) => {
                 const userData = { ...artistSnap.val(), uid: firebaseUser.uid, email: firebaseUser.email, role: 'artist' };
                 setUser(userData);
                 setIsAuthenticated(true);
-                localStorage.setItem('vgm_user', JSON.stringify(userData));
+                localStorage.setItem('loksetu_user', JSON.stringify(userData));
                 return;
             }
 
@@ -101,7 +101,7 @@ export const AuthProvider = ({ children }) => {
 
                 setUser(staticAdmin);
                 setIsAuthenticated(true);
-                sessionStorage.setItem("vgm_user", JSON.stringify(staticAdmin));
+                sessionStorage.setItem("loksetu_user", JSON.stringify(staticAdmin));
 
                 return { success: true, user: staticAdmin };
             }
@@ -136,7 +136,7 @@ export const AuthProvider = ({ children }) => {
 
                 setUser(finalUser);
                 setIsAuthenticated(true);
-                sessionStorage.setItem("vgm_user", JSON.stringify(finalUser));
+                sessionStorage.setItem("loksetu_user", JSON.stringify(finalUser));
 
                 return { success: true, user: finalUser };
             }
@@ -166,9 +166,9 @@ export const AuthProvider = ({ children }) => {
                 console.log('🎭 [AuthContext] Normalized role:', userRole);
 
                 // Check if profile is complete
-                const hasPersonalInfo = artistData.name && artistData.email && artistData.phone;
-                const hasKYCInfo = artistData.pan && artistData.aadhar;
-                const hasBankInfo = artistData.bankAccount && artistData.ifsc && artistData.bankName && artistData.accountHolderName;
+                const hasPersonalInfo = Boolean(artistData.name && artistData.email && artistData.phone);
+                const hasKYCInfo = Boolean(artistData.pan && artistData.aadhar);
+                const hasBankInfo = Boolean(artistData.bankAccount && artistData.ifsc && artistData.bankName && artistData.accountHolderName);
                 const isProfileComplete = (hasPersonalInfo && hasKYCInfo && hasBankInfo) || artistData.profileCompleted === true;
 
                 const finalUser = {
@@ -185,7 +185,7 @@ export const AuthProvider = ({ children }) => {
 
                 setUser(finalUser);
                 setIsAuthenticated(true);
-                sessionStorage.setItem("vgm_user", JSON.stringify(finalUser));
+                sessionStorage.setItem("loksetu_user", JSON.stringify(finalUser));
 
                 return { success: true, user: finalUser };
             }
@@ -217,7 +217,7 @@ export const AuthProvider = ({ children }) => {
 
             setUser(minimalUser);
             setIsAuthenticated(true);
-            sessionStorage.setItem("vgm_user", JSON.stringify(minimalUser));
+            sessionStorage.setItem("loksetu_user", JSON.stringify(minimalUser));
 
             console.log('✅ [AuthContext] Created minimal artist profile');
             return { success: true, user: minimalUser };
@@ -248,7 +248,7 @@ export const AuthProvider = ({ children }) => {
 
                 setUser(finalUser);
                 setIsAuthenticated(true);
-                sessionStorage.setItem("vgm_user", JSON.stringify(finalUser));
+                sessionStorage.setItem("loksetu_user", JSON.stringify(finalUser));
 
                 return { success: true, user: finalUser };
             }
@@ -294,14 +294,14 @@ export const AuthProvider = ({ children }) => {
             registeredDate: new Date().toISOString().split('T')[0]
         };
 
-        const pendingUsers = JSON.parse(localStorage.getItem('vgm_pending_users') || '[]');
+        const pendingUsers = JSON.parse(localStorage.getItem('loksetu_pending_users') || '[]');
         pendingUsers.push(newUser);
-        localStorage.setItem('vgm_pending_users', JSON.stringify(pendingUsers));
+        localStorage.setItem('loksetu_pending_users', JSON.stringify(pendingUsers));
 
         const { password, ...userWithoutPassword } = newUser;
         setUser(userWithoutPassword);
         setIsAuthenticated(true);
-        localStorage.setItem('vgm_user', JSON.stringify(userWithoutPassword));
+        localStorage.setItem('loksetu_user', JSON.stringify(userWithoutPassword));
 
         return { success: true, user: userWithoutPassword };
     };
@@ -312,7 +312,7 @@ export const AuthProvider = ({ children }) => {
             // await signOut(auth);
             setUser(null);
             setIsAuthenticated(false);
-            sessionStorage.removeItem('vgm_user');
+            sessionStorage.removeItem('loksetu_user');
             console.log('✅ Logged out from this tab only');
         } catch (error) {
             console.error("Logout Error:", error);
@@ -322,7 +322,7 @@ export const AuthProvider = ({ children }) => {
     const updateProfile = async (updates) => {
         const updatedUser = { ...user, ...updates };
         setUser(updatedUser);
-        sessionStorage.setItem('vgm_user', JSON.stringify(updatedUser));
+        sessionStorage.setItem('loksetu_user', JSON.stringify(updatedUser));
 
         // Update in Firebase
         try {
@@ -353,7 +353,7 @@ export const AuthProvider = ({ children }) => {
         }
 
         if (updatedUser.email) {
-            localStorage.setItem(`vgm_profile_${updatedUser.email}`, JSON.stringify(updates));
+            localStorage.setItem(`loksetu_profile_${updatedUser.email}`, JSON.stringify(updates));
         }
     };
 

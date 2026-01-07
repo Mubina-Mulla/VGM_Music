@@ -321,7 +321,7 @@ const AdminDashboard = () => {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         status: 'active',
-        profileCompleted: false,
+        profileCompleted: true,
         assignedFrom: 'inquiry',
         inquiryMessage: currentInquiry.message || '',
         password: assignFormData.password,
@@ -348,10 +348,10 @@ const AdminDashboard = () => {
       console.log('Artist data saved to database by UID:', artistData);
 
       // Sign out the newly created artist to restore admin session
-      const adminUser = JSON.parse(localStorage.getItem('vgm_user'));
+      const adminUser = JSON.parse(localStorage.getItem('loksetu_user'));
       await signOut(auth);
       if (adminUser) {
-        localStorage.setItem('vgm_user', JSON.stringify(adminUser));
+        localStorage.setItem('loksetu_user', JSON.stringify(adminUser));
       }
       console.log('Signed out artist and restored admin session');
 
@@ -471,7 +471,7 @@ const AdminDashboard = () => {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         status: 'active',
-        profileCompleted: false,
+        profileCompleted: true,
         assignedFrom: 'inquiry',
         inquiryMessage: editableData.message.trim() || '',
         password: editableData.password
@@ -481,10 +481,10 @@ const AdminDashboard = () => {
       console.log('Artist data saved to database:', artistData);
 
       // Sign out the newly created artist to restore admin session
-      const adminUser = JSON.parse(localStorage.getItem('vgm_user'));
+      const adminUser = JSON.parse(localStorage.getItem('loksetu_user'));
       await signOut(auth);
       if (adminUser) {
-        localStorage.setItem('vgm_user', JSON.stringify(adminUser));
+        localStorage.setItem('loksetu_user', JSON.stringify(adminUser));
       }
       console.log('Signed out artist and restored admin session');
 

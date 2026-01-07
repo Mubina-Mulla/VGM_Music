@@ -115,7 +115,7 @@ const SetupDemo = () => {
                         <div className="logo-circle">
                             <Music size={40} />
                         </div>
-                        <h1>VGM Music - Demo Setup</h1>
+                        <h1>Loksetu Music - Demo Setup</h1>
                         <p>Create demo accounts for testing</p>
                     </div>
 
