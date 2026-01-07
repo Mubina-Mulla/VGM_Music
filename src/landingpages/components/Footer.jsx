@@ -34,6 +34,7 @@ const Footer = () => {
               <li><Link to="/terms-of-service">Terms of Service</Link></li>
               <li><Link to="/refund-policy">Refund Policy</Link></li>
               <li><Link to="/cookie-policy">Cookie Policy</Link></li>
+              <li><Link to="/disclaimer">Disclaimer</Link></li>
             </ul>
           </div>
           <div className="landing-footer-right">

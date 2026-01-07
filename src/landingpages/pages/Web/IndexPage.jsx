@@ -515,6 +515,7 @@ const IndexPage = () => {
                 <li><a href="/terms-of-service">Terms of Service</a></li>
                 <li><a href="/refund-policy">Refund Policy</a></li>
                 <li><a href="/cookie-policy">Cookie Policy</a></li>
+                <li><a href="/disclaimer">Disclaimer</a></li>
               </ul>
             </div>
             <div className="landing-footer-right">

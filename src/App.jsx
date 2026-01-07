@@ -40,6 +40,10 @@ import DistributionPlatformPage from './landingpages/pages/Web/DistributionPlatf
 import ContactPage from './landingpages/pages/Web/ContactPage';
 import AboutPage from './landingpages/pages/Web/AboutPage';
 import TermsOfServicePage from './landingpages/pages/Web/TermsOfServicePage';
+import PrivacyPolicyPage from './landingpages/pages/Web/PrivacyPolicyPage';
+import RefundPolicyPage from './landingpages/pages/Web/RefundPolicyPage';
+import CookiePolicyPage from './landingpages/pages/Web/CookiePolicyPage';
+import DisclaimerPage from './landingpages/pages/Web/DisclaimerPage';
 import SetupDemo from './pages/SetupDemo';
 import DatabaseMigration from './pages/DatabaseMigration';
 import TestUserSetup from './pages/TestUserSetup';
@@ -100,6 +104,10 @@ function App() {
                     <Route path="/distribution-platform" element={<DistributionPlatformPage />} />
                     <Route path="/contact-us" element={<ContactPage />} />
                     <Route path="/terms-of-service" element={<TermsOfServicePage />} />
+                    <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+                    <Route path="/refund-policy" element={<RefundPolicyPage />} />
+                    <Route path="/cookie-policy" element={<CookiePolicyPage />} />
+                    <Route path="/disclaimer" element={<DisclaimerPage />} />
 
                     {/* Public Routes */}
                     <Route path="/setup-demo" element={<SetupDemo />} />

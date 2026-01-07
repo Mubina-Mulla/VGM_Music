@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import Navbar from '../../components/Navbar';
 
 const TermsOfServicePage = () => {
@@ -19,6 +20,10 @@ const TermsOfServicePage = () => {
       <div className="terms-page">
         <div className="terms-container">
           <div className="terms-header">
+            <button className="back-button" onClick={() => navigate('/')}>
+              <ArrowLeft size={20} />
+              <span>Back to Home</span>
+            </button>
             <h1 className="terms-title">Terms and Conditions</h1>
           </div>
 
@@ -189,6 +194,31 @@ const TermsOfServicePage = () => {
           .terms-header {
             text-align: center;
             margin-bottom: 3rem;
+            position: relative;
+          }
+
+          .back-button {
+            position: absolute;
+            left: 0;
+            top: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.25rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.5rem;
+            color: white;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+          }
+
+          .back-button:hover {
+            background: rgba(212, 76, 187, 0.1);
+            border-color: #D44CBB;
+            color: #D44CBB;
+            transform: translateX(-2px);
           }
 
           .terms-title {

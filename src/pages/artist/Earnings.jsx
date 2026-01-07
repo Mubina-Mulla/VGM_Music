@@ -1463,16 +1463,16 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
 
                 /* Payment Grouping Styles */
                 .grouped-payment-row {
-                    background: rgba(255, 255, 255, 0.02);
+                    background: transparent; /* Remove black background */
                     transition: all 0.3s ease;
                 }
 
                 .grouped-payment-row:hover {
-                    background: rgba(255, 255, 255, 0.05);
+                    background: rgba(168, 85, 247, 0.08); /* Light purple hover */
                 }
 
                 .grouped-payment-row.expanded {
-                    background: rgba(168, 85, 247, 0.1);
+                    background: rgba(168, 85, 247, 0.12); /* Slightly darker purple when expanded */
                     border-left: 3px solid var(--color-primary);
                 }
 
@@ -1492,6 +1492,39 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
 
                 .expanded-payment-row:hover {
                     background: rgba(255, 255, 255, 0.03);
+                }
+
+                /* Override any dark table row backgrounds */
+                .table tbody tr {
+                    background: transparent !important;
+                }
+
+                .table tbody tr:nth-child(even) {
+                    background: rgba(255, 255, 255, 0.02) !important;
+                }
+
+                .table tbody tr:hover {
+                    background: rgba(168, 85, 247, 0.08) !important;
+                }
+
+                /* Ensure month name rows also have no dark background */
+                .table tbody tr td:first-child {
+                    background: inherit !important;
+                }
+
+                /* Remove any dark background from table cells */
+                .table td,
+                .table th {
+                    background: transparent !important;
+                }
+
+                /* Override content section dark backgrounds */
+                .content-section .table tbody tr {
+                    background-color: transparent !important;
+                }
+
+                .table-container .table tbody tr {
+                    background-color: transparent !important;
                 }
 
 
@@ -1669,6 +1702,165 @@ ${payment.note ? `<div><strong>Note:</strong> ${payment.note}</div>` : ''}
                     content: 'Month Year';
                     color: rgba(255, 255, 255, 0.5);
                     font-weight: 600;
+                }
+
+                /* Mobile Responsive Styles */
+                @media (max-width: 768px) {
+                    .dashboard-layout {
+                        flex-direction: column;
+                    }
+
+                    .dashboard-main {
+                        margin-left: 0;
+                        padding: var(--space-lg);
+                        width: 100%;
+                    }
+
+                    .dashboard-header {
+                        margin-bottom: var(--space-lg);
+                    }
+
+                    .dashboard-header h1 {
+                        font-size: 1.5rem;
+                    }
+
+                    .stats-grid {
+                        grid-template-columns: 1fr;
+                        gap: 1rem;
+                    }
+
+                    .stat-card {
+                        padding: 1rem;
+                    }
+
+                    .stat-value {
+                        font-size: 1.5rem;
+                    }
+
+                    .search-filter-section {
+                        padding: 1rem !important;
+                        flex-direction: column;
+                        align-items: stretch !important;
+                    }
+
+                    .search-wrapper {
+                        min-width: 100% !important;
+                    }
+
+                    .filter-group {
+                        flex-wrap: wrap;
+                        justify-content: center;
+                    }
+
+                    .filter-btn {
+                        flex: 1;
+                        min-width: calc(50% - 0.375rem);
+                    }
+
+                    .content-section {
+                        padding: 1rem;
+                    }
+
+                    .section-title {
+                        font-size: 1.25rem;
+                    }
+
+                    .table-container {
+                        overflow-x: auto;
+                        -webkit-overflow-scrolling: touch;
+                        margin: 0 -1rem;
+                        padding: 0 1rem;
+                    }
+
+                    .table {
+                        font-size: 0.875rem;
+                        min-width: 600px;
+                    }
+
+                    .table th,
+                    .table td {
+                        padding: 0.75rem 0.5rem;
+                        white-space: nowrap;
+                    }
+
+                    .table th:first-child,
+                    .table td:first-child {
+                        position: sticky;
+                        left: 0;
+                        background: var(--color-bg-secondary);
+                        z-index: 1;
+                    }
+
+                    .btn-export,
+                    .btn-export-small {
+                        width: 100%;
+                        justify-content: center;
+                        margin-top: 0.5rem;
+                    }
+
+                    .month-select-calendar {
+                        width: 100%;
+                        min-width: 100%;
+                    }
+
+                    .modal {
+                        padding: 1rem;
+                    }
+
+                    .modal-content {
+                        max-width: 100%;
+                        margin: 1rem;
+                        padding: 1.5rem;
+                    }
+
+                    .back-button {
+                        font-size: 0.875rem;
+                        padding: 0.5rem 1rem;
+                    }
+                }
+
+                @media (max-width: 480px) {
+                    .dashboard-main {
+                        padding: 1rem;
+                    }
+
+                    .dashboard-header h1 {
+                        font-size: 1.25rem;
+                    }
+
+                    .stat-card {
+                        padding: 0.875rem;
+                    }
+
+                    .stat-value {
+                        font-size: 1.25rem;
+                    }
+
+                    .stat-label {
+                        font-size: 0.75rem;
+                    }
+
+                    .filter-btn {
+                        font-size: 0.8125rem;
+                        padding: 0.625rem 0.75rem;
+                    }
+
+                    .table {
+                        font-size: 0.8125rem;
+                    }
+
+                    .table th,
+                    .table td {
+                        padding: 0.625rem 0.375rem;
+                    }
+
+                    .search-filter-section {
+                        padding: 0.875rem !important;
+                    }
+
+                    .content-section {
+                        padding: 0.875rem;
+                    }
                 }
             `}</style>
         </div >
