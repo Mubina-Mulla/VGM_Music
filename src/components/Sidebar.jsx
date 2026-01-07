@@ -338,6 +338,7 @@ const Sidebar = ({ role = 'artist' }) => {
           display: grid;
           grid-template-columns: 1fr;
           gap: var(--space-md);
+          padding-bottom: var(--space-md); /* Space above footer */
         }
 
         .nav-card {
@@ -457,9 +458,12 @@ const Sidebar = ({ role = 'artist' }) => {
 
           .sidebar-nav {
             padding: var(--space-md);
-            max-height: calc(100vh - 200px); /* Account for header and footer */
+            padding-bottom: 0; /* Remove bottom padding as footer is sticky */
+            flex: 1;
             overflow-y: auto;
             overflow-x: hidden;
+            /* Calculate height to leave space for sticky footer */
+            max-height: calc(100vh - 100px - 180px); /* 100px header + 180px footer */
           }
 
           /* Custom scrollbar for mobile nav */
@@ -510,41 +514,76 @@ const Sidebar = ({ role = 'artist' }) => {
           }
 
           .sidebar-footer {
-            padding: var(--space-md);
-            background: rgba(255, 255, 255, 0.03);
-            border-top: 1px solid rgba(168, 85, 247, 0.2);
+            padding: var(--space-lg);
+            background: linear-gradient(180deg, 
+              rgba(30, 30, 45, 0.98) 0%, 
+              rgba(20, 20, 35, 0.98) 100%);
+            border-top: 1px solid rgba(168, 85, 247, 0.3);
             flex-shrink: 0; /* Prevent footer from shrinking */
             position: sticky;
             bottom: 0;
             z-index: 10;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
+            margin-top: auto; /* Push to bottom */
           }
 
           .sidebar-user-avatar {
-            width: 40px;
-            height: 40px;
+            width: 44px;
+            height: 44px;
             font-size: 1.125rem;
-            border: 2px solid rgba(168, 85, 247, 0.3);
+            border: 2px solid rgba(168, 85, 247, 0.4);
+            box-shadow: 0 2px 8px rgba(168, 85, 247, 0.2);
           }
 
           .sidebar-user-name {
-            color: rgba(255, 255, 255, 0.95);
+            color: rgba(255, 255, 255, 0.98);
             font-weight: 600;
+            font-size: 0.95rem;
           }
 
           .sidebar-user-role {
-            color: rgba(255, 255, 255, 0.6);
+            color: rgba(168, 85, 247, 0.8);
+            font-weight: 500;
           }
 
           /* Enhanced button visibility */
-          .btn {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(168, 85, 247, 0.3);
-            color: rgba(255, 255, 255, 0.9);
+          .sidebar-footer .btn {
+            background: rgba(168, 85, 247, 0.15);
+            border: 1px solid rgba(168, 85, 247, 0.35);
+            color: rgba(255, 255, 255, 0.95);
+            font-weight: 600;
+            padding: 0.75rem 1rem;
+            gap: 0.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s ease;
           }
 
-          .btn:hover {
+          .sidebar-footer .btn:hover {
+            background: rgba(168, 85, 247, 0.25);
+            border-color: rgba(168, 85, 247, 0.6);
+            box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);
+            transform: translateY(-2px);
+          }
+
+          .sidebar-footer .btn-outline {
             background: rgba(168, 85, 247, 0.2);
-            border-color: rgba(168, 85, 247, 0.5);
+            border: 1px solid rgba(168, 85, 247, 0.5);
+          }
+
+          .sidebar-footer .btn-outline:hover {
+            background: rgba(168, 85, 247, 0.35);
+            border-color: rgba(168, 85, 247, 0.7);
+          }
+
+          .sidebar-footer .btn-ghost {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+          }
+
+          .sidebar-footer .btn-ghost:hover {
+            background: rgba(255, 59, 48, 0.15);
+            border-color: rgba(255, 59, 48, 0.4);
+            color: rgba(255, 99, 88, 0.95);
           }
         }
 
