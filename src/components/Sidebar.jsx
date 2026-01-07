@@ -169,16 +169,31 @@ const Sidebar = ({ role = 'artist' }) => {
           display: none;
           position: fixed;
           top: 1rem;
+          top: max(1rem, env(safe-area-inset-top)); /* Safe area for notched phones */
           left: 1rem;
+          left: max(1rem, env(safe-area-inset-left)); /* Safe area for horizontal */
           z-index: 1001;
           background: rgba(30, 30, 45, 0.95);
           backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
           border: 1px solid rgba(255, 255, 255, 0.1);
           border-radius: var(--radius-md);
           padding: 0.75rem;
+          min-width: 44px; /* iOS minimum tap area */
+          min-height: 44px; /* iOS minimum tap area */
           color: white;
           cursor: pointer;
           transition: all var(--transition-base);
+          -webkit-tap-highlight-color: transparent;
+          touch-action: manipulation;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .mobile-menu-toggle:active {
+          transform: scale(0.95);
+          background: rgba(50, 50, 70, 0.95);
         }
 
         .mobile-menu-toggle:hover {
@@ -199,12 +214,14 @@ const Sidebar = ({ role = 'artist' }) => {
           left: 0;
           top: 0;
           height: 100vh;
+          height: 100dvh; /* Dynamic viewport height for mobile */
           width: 280px;
           background: var(--color-bg-secondary);
           border-right: 1px solid rgba(255, 255, 255, 0.1);
           display: flex;
           flex-direction: column;
           z-index: 100;
+          -webkit-overflow-scrolling: touch; /* Smooth scrolling on iOS */
         }
 
         .sidebar-header {
@@ -406,6 +423,8 @@ const Sidebar = ({ role = 'artist' }) => {
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.3s ease-in-out;
+            touch-action: none; /* Prevent scrolling when overlay is open */
+            -webkit-tap-highlight-color: transparent;
           }
 
           .mobile-overlay.active {
@@ -416,6 +435,8 @@ const Sidebar = ({ role = 'artist' }) => {
           .sidebar {
             width: 90%;
             max-width: 360px;
+            height: 100vh;
+            height: 100dvh; /* Dynamic viewport for mobile browsers */
             transform: translateX(-100%);
             transition: transform 0.3s ease-in-out;
             box-shadow: 0 0 60px rgba(0, 0, 0, 0.8), 
@@ -426,6 +447,9 @@ const Sidebar = ({ role = 'artist' }) => {
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
             border-right: 1px solid rgba(168, 85, 247, 0.2);
+            -webkit-overflow-scrolling: touch; /* iOS smooth scrolling */
+            touch-action: pan-y; /* Enable vertical touch scrolling */
+            overscroll-behavior: contain; /* Prevent scroll chaining */
           }
 
           .sidebar.open {
@@ -464,6 +488,11 @@ const Sidebar = ({ role = 'artist' }) => {
             overflow-x: hidden;
             /* Calculate height to leave space for sticky footer */
             max-height: calc(100vh - 100px - 180px); /* 100px header + 180px footer */
+            max-height: calc(100dvh - 100px - 180px); /* Dynamic viewport for mobile */
+            -webkit-overflow-scrolling: touch; /* Smooth iOS scrolling */
+            touch-action: pan-y; /* Enable vertical scrolling */
+            overscroll-behavior: contain; /* Prevent bounce */
+            scroll-behavior: smooth; /* Smooth scrolling */
           }
 
           /* Custom scrollbar for mobile nav */
@@ -489,6 +518,15 @@ const Sidebar = ({ role = 'artist' }) => {
             background: rgba(255, 255, 255, 0.08);
             border: 1px solid rgba(168, 85, 247, 0.25);
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            -webkit-tap-highlight-color: transparent; /* Remove tap highlight on mobile */
+            touch-action: manipulation; /* Prevent double-tap zoom */
+            cursor: pointer;
+          }
+
+          .nav-card:active {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(168, 85, 247, 0.6);
+            transform: scale(0.98);
           }
 
           .nav-card:hover {
@@ -520,11 +558,14 @@ const Sidebar = ({ role = 'artist' }) => {
               rgba(20, 20, 35, 0.98) 100%);
             border-top: 1px solid rgba(168, 85, 247, 0.3);
             flex-shrink: 0; /* Prevent footer from shrinking */
+            position: -webkit-sticky; /* Safari support */
             position: sticky;
             bottom: 0;
             z-index: 10;
             box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
             margin-top: auto; /* Push to bottom */
+            -webkit-transform: translateZ(0); /* Force GPU acceleration */
+            transform: translateZ(0);
           }
 
           .sidebar-user-avatar {
@@ -556,6 +597,14 @@ const Sidebar = ({ role = 'artist' }) => {
             gap: 0.5rem;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
             transition: all 0.2s ease;
+            -webkit-tap-highlight-color: transparent; /* Remove tap highlight */
+            touch-action: manipulation; /* Prevent double-tap zoom */
+            cursor: pointer;
+          }
+
+          .sidebar-footer .btn:active {
+            transform: scale(0.96);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
           }
 
           .sidebar-footer .btn:hover {

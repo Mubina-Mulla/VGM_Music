@@ -8,7 +8,6 @@ const Navbar = () => {
   const navigate = useNavigate();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [activeHash, setActiveHash] = useState('');
 
   useEffect(() => {
@@ -22,7 +21,6 @@ const Navbar = () => {
 
   useEffect(() => {
     setIsOpen(false);
-    setIsDropdownOpen(false);
   }, [location.pathname]);
 
   const isActive = (hash) => {
@@ -220,39 +218,14 @@ const Navbar = () => {
 
             <button
               type="button"
-              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+              onClick={() => {
+                navigate('/services');
+                setIsOpen(false);
+              }}
               className={`vgm-navbar-mobile-link ${isServicesActive() ? 'active' : ''}`}
             >
-              Our Service
-              <span className={`vgm-navbar-mobile-caret ${isDropdownOpen ? 'open' : ''}`}>▾</span>
+              Services
             </button>
-
-            {isDropdownOpen && (
-              <div className="vgm-navbar-mobile-dropdown">
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigate('/services?tab=music');
-                    setIsOpen(false);
-                    setIsDropdownOpen(false);
-                  }}
-                  className={`vgm-navbar-mobile-link-sub ${location.pathname === '/services' && location.search.includes('tab=music') ? 'active' : ''}`}
-                >
-                  Music
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigate('/services?tab=marketing');
-                    setIsOpen(false);
-                    setIsDropdownOpen(false);
-                  }}
-                  className={`vgm-navbar-mobile-link-sub ${location.pathname === '/services' && location.search.includes('tab=marketing') ? 'active' : ''}`}
-                >
-                  Digital Marketing
-                </button>
-              </div>
-            )}
 
             <button
               type="button"
