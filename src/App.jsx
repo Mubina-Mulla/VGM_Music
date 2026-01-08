@@ -171,9 +171,7 @@ function App() {
                         path="/artist/profile"
                         element={
                             <ProtectedRoute allowedRoles={['artist']}>
-                                <ProfileGuard>
-                                    <Profile />
-                                </ProfileGuard>
+                                <Profile />
                             </ProtectedRoute>
                         }
                     />

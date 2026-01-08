@@ -321,7 +321,7 @@ const AdminDashboard = () => {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         status: 'active',
-        profileCompleted: true,
+        profileCompleted: false,
         assignedFrom: 'inquiry',
         inquiryMessage: currentInquiry.message || '',
         password: assignFormData.password,
@@ -471,7 +471,7 @@ const AdminDashboard = () => {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         status: 'active',
-        profileCompleted: true,
+        profileCompleted: false,
         assignedFrom: 'inquiry',
         inquiryMessage: editableData.message.trim() || '',
         password: editableData.password
