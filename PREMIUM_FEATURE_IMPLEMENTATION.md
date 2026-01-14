@@ -36,7 +36,7 @@ This is a complete premium subscription page that includes:
 
 #### Razorpay Integration:
 - **Active Razorpay SDK** loaded on page mount
-- **Test Key:** `rzp_test_RyAk3DGa85x3tr`
+- **Live Key:** `rzp_live_S1KSSUqjfKi5po`
 - Payment handler configured with:
   - Amount conversion to paise
   - User prefill (name, email, phone)
@@ -94,7 +94,7 @@ Use Razorpay test cards:
 
 ### Razorpay Configuration:
 ```javascript
-key: 'rzp_test_RyAk3DGa85x3tr'
+key: 'rzp_live_S1KSSUqjfKi5po'
 currency: 'INR'
 theme: { color: '#7C4DFF' }
 ```

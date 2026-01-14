@@ -24,7 +24,7 @@ const Premium = () => {
   // Razorpay payment handler
   const handlePayment = (planName, amount) => {
     const options = {
-      key: 'rzp_test_RyAk3DGa85x3tr', // Razorpay Test Key ID
+      key: 'rzp_live_S1KSSUqjfKi5po', // Razorpay Live Key ID
       amount: amount * 100, // Amount in paise (multiply by 100)
       currency: 'INR',
       name: 'LokSetu Music Platform',

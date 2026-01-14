@@ -171,14 +171,14 @@ Displays following columns:
 ## Razorpay Configuration
 
 **Current Setup**:
-- Test Key: `rzp_test_RyAk3DGa85x3tr`
-- Mode: Test Mode
+- Live Key: `rzp_live_S1KSSUqjfKi5po`
+- Mode: Live Mode
 - Currency: INR (Indian Rupees)
 
 **For Production**:
 Replace test key with live key in `/src/pages/artist/Premium.jsx`:
 ```javascript
-key: 'rzp_live_YourLiveKeyHere'
+key: 'rzp_live_S1KSSUqjfKi5po'
 ```
 
 ## Testing
